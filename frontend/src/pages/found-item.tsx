@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,7 +27,20 @@ export default function FoundItem() {
     const [data, setData] = React.useState("");
     const [descricao, setDescricao] = React.useState("");
     const [foto, setFoto] = React.useState<File | null>(null);
+    const [fotoPreview, setFotoPreview] = React.useState<string | null>(null);
     const [tipo, setTipo] = React.useState<string | null>(null);
+
+    React.useEffect(() => {
+        if (!foto) {
+            setFotoPreview(null);
+            return;
+        }
+
+        const url = URL.createObjectURL(foto);
+        setFotoPreview(url);
+
+        return () => URL.revokeObjectURL(url);
+    }, [foto]);
 
     const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -56,7 +68,6 @@ export default function FoundItem() {
         } catch (error) {
             console.error(error)
         }
-
     }
 
     return (
@@ -107,7 +118,7 @@ export default function FoundItem() {
                         </Select>
 
                         <div className="flex flex-col gap-2">
-                            <label htmlFor="description" className="text-sm" >
+                            <label htmlFor="description" className="text-sm">
                                 Descrição:
                             </label>
                             <Textarea
@@ -115,7 +126,6 @@ export default function FoundItem() {
                                 name="description"
                                 value={descricao}
                                 onChange={(e) => setDescricao(e.target.value)}
-
                                 placeholder="Descreva o item..."
                                 className="min-h-32 resize-y"
                             />
@@ -131,12 +141,28 @@ export default function FoundItem() {
 
                             <label
                                 htmlFor="photo"
-                                className="flex min-h-64 cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-neutral-200 text-center transition hover:bg-neutral-300"
+                                className="flex min-h-64 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-neutral-200 p-3 text-center transition hover:bg-neutral-300"
                             >
-                                <span className="text-3xl text-amber-400">★</span>
-                                <span className="text-sm text-neutral-800">
-                                    Adicionar imagem
-                                </span>
+                                {fotoPreview ? (
+                                    <>
+                                        <img
+                                            src={fotoPreview}
+                                            alt="Prévia da foto do item encontrado"
+                                            className="max-h-80 w-full object-contain"
+                                        />
+                                        <span className="text-sm font-medium text-neutral-800">
+                                            Clique para trocar a imagem
+                                        </span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="text-3xl text-amber-400">★</span>
+                                        <span className="text-sm text-neutral-800">
+                                            Adicionar imagem
+                                        </span>
+                                    </>
+                                )}
+
                                 <input
                                     id="photo"
                                     name="photo"
