@@ -1,26 +1,38 @@
-
+import React from "react"
 import {
   ArrowLeft,
   CalendarDays,
+  CheckCircle2,
   Mail,
   MapPin,
   PackageSearch,
   Phone,
   UserRound,
 } from "lucide-react"
-import { Link, useLocation } from "react-router"
+import { Link, useLocation, useParams } from "react-router"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { useAuth } from "@/contexts/auth-context"
+import api from "@/lib/axios"
 import type { Item } from "@/types/item"
 
 const statusLabels: Record<Item["status"], string> = {
   perdido: "Perdido",
   encontrado: "Achado",
-  recuperado: "Recuperado",
+  recuperado: "Devolvido",
 }
 
 const statusStyles: Record<Item["status"], string> = {
   perdido: "bg-rose-100 text-rose-800",
   encontrado: "bg-emerald-100 text-emerald-800",
-  recuperado: "bg-slate-100 text-slate-700",
+  recuperado: "bg-slate-800 text-white",
 }
 
 function formatarData(data: string | null) {
@@ -36,24 +48,88 @@ function formatarData(data: string | null) {
 }
 
 export default function ItemDetails() {
+  const { id } = useParams()
   const location = useLocation()
-  const item = (location.state as { item?: Item } | null)?.item
+  const { user } = useAuth()
 
-  // Caso a página seja aberta diretamente ou atualizada,
-  // os dados não estarão disponíveis no state.
+  const stateItem = (location.state as { item?: Item } | null)?.item ?? null
+  const [item, setItem] = React.useState<Item | null>(stateItem)
+  const [loading, setLoading] = React.useState(!stateItem && Boolean(id))
+  const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [submitting, setSubmitting] = React.useState(false)
+
+  React.useEffect(() => {
+    if (stateItem) {
+      setItem(stateItem)
+      setLoading(false)
+      return
+    }
+
+    if (!id) return
+
+    const controller = new AbortController()
+
+    async function buscarItem() {
+      setLoading(true)
+      try {
+        const { data } = await api.get<Item>(`/v1/items/${id}`, {
+          signal: controller.signal,
+        })
+        setItem(data)
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          console.error(err)
+          setItem(null)
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
+    }
+
+    void buscarItem()
+
+    return () => controller.abort()
+  }, [id, stateItem])
+
+  async function confirmarDevolucao() {
+    if (!item) return
+
+    try {
+      setSubmitting(true)
+      const { data } = await api.patch<Item>(`/v1/items/${item.idItem}`, {
+        status: "recuperado",
+      })
+      setItem(data)
+      setConfirmOpen(false)
+    } catch (err) {
+      console.error(err)
+      alert("Não foi possível marcar o item como devolvido. Tente novamente.")
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="min-h-screen bg-[#FFF0D8] px-4 py-12 text-center">
+        Carregando informações do item...
+      </main>
+    )
+  }
+
   if (!item) {
     return (
       <main className="min-h-screen bg-[#FFF0D8] px-4 py-12">
         <div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 text-center shadow-sm">
           <PackageSearch className="mx-auto mb-4 size-12 text-muted-foreground" />
 
-          <h1 className="mb-2 text-2xl font-bold">
-            Item não encontrado
-          </h1>
+          <h1 className="mb-2 text-2xl font-bold">Item não encontrado</h1>
 
           <p className="mb-6 text-muted-foreground">
-            Não foi possível carregar as informações deste item.
-            Volte à página inicial e tente novamente.
+            Não foi possível carregar as informações deste item. Volte à página
+            inicial e tente novamente.
           </p>
 
           <Link
@@ -68,10 +144,12 @@ export default function ItemDetails() {
     )
   }
 
+  const isAutor = Boolean(user && user.emailUsp === item.criadorEmail)
+  const isDevolvido = item.status === "recuperado"
+
   return (
     <main className="min-h-screen bg-[#FFF0D8] px-4 py-8 md:px-8">
       <div className="mx-auto max-w-6xl">
-
         <Link
           to="/"
           className="mb-6 inline-flex items-center gap-2 font-medium text-violet-700 no-underline hover:text-violet-900"
@@ -81,7 +159,6 @@ export default function ItemDetails() {
         </Link>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-
           {/* Foto do item */}
           <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
             <div className="relative flex min-h-72 items-center justify-center bg-muted md:min-h-[480px]">
@@ -102,10 +179,12 @@ export default function ItemDetails() {
 
           {/* Informações do item */}
           <div className="flex flex-col gap-6">
-
             <section className="rounded-2xl bg-white p-6 shadow-sm">
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[item.status]}`}>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[item.status]}`}
+                >
+                  {isDevolvido && <CheckCircle2 className="size-4" />}
                   {statusLabels[item.status]}
                 </span>
 
@@ -117,6 +196,13 @@ export default function ItemDetails() {
               <h1 className="mb-5 text-3xl font-bold text-neutral-900">
                 {item.nome}
               </h1>
+
+              {isDevolvido && (
+                <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                  Este caso foi encerrado e o item já foi marcado como
+                  devolvido.
+                </div>
+              )}
 
               <div className="mb-5 space-y-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-3">
@@ -139,6 +225,19 @@ export default function ItemDetails() {
                   {item.descricao?.trim() || "Nenhuma descrição foi informada."}
                 </p>
               </div>
+
+              {isAutor && !isDevolvido && (
+                <div className="mt-6 border-t pt-5">
+                  <Button
+                    type="button"
+                    className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
+                    onClick={() => setConfirmOpen(true)}
+                  >
+                    <CheckCircle2 className="mr-2 size-4" />
+                    Marcar item como devolvido
+                  </Button>
+                </div>
+              )}
             </section>
 
             {/* Informações de quem cadastrou */}
@@ -185,10 +284,50 @@ export default function ItemDetails() {
                 )}
               </div>
             </section>
-
           </div>
         </div>
       </div>
+
+      {/* Modal de confirmação */}
+      <Dialog
+        modal={true}
+        open={confirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !submitting) {
+            setConfirmOpen(false)
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Marcar item como devolvido?</DialogTitle>
+            <DialogDescription>
+              Confirma que o item <strong>"{item.nome}"</strong> já foi
+              devolvido? Ele será sinalizado como concluído e deixará de
+              aparecer como pendente na listagem principal.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitting}
+              onClick={() => setConfirmOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              className="bg-emerald-600 text-white hover:bg-emerald-700"
+              disabled={submitting}
+              onClick={() => void confirmarDevolucao()}
+            >
+              {submitting ? "Salvando..." : "Confirmar devolução"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </main>
   )
 }

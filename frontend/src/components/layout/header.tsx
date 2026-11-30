@@ -17,7 +17,7 @@ export default function Header() {
     };
 
     return (
-        <header className="z-50 sticky right-0 top-4 left-0 m-4 rounded-4xl flex items-center justify-between py-3.5 px-8 bg-primary text-primary-foreground drop-shadow-md">
+        <header className="relative z-50 m-4 rounded-4xl flex items-center justify-between py-3.5 px-8 bg-primary text-primary-foreground drop-shadow-md">
             <div className="flex gap-4 items-center">
                 <Link to="/" className="text-inherit no-underline">
                     <UsperdiLogo iconSize={24} />
