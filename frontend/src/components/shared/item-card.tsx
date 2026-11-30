@@ -1,5 +1,4 @@
-
-import { MapPin, PackageSearch } from "lucide-react"
+import { CheckCircle2, MapPin, PackageSearch } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 import dayjs from "dayjs"
@@ -12,17 +11,18 @@ type ItemCardProps = {
 const statusLabels: Record<Item["status"], string> = {
     perdido: "Perdido",
     encontrado: "Achado",
-    recuperado: "Recuperado",
+    recuperado: "Devolvido",
 }
 
 const statusStyles: Record<Item["status"], string> = {
     perdido: "bg-rose-100 text-rose-800",
     encontrado: "bg-emerald-100 text-emerald-800",
-    recuperado: "bg-blue-100 text-blue-800",
+    recuperado: "bg-slate-800 text-white",
 }
 
 export default function ItemCard({ item }: ItemCardProps) {
     const [imagemComErro, setImagemComErro] = useState(false)
+    const isDevolvido = item.status === "recuperado"
 
     return (
         <Link
@@ -30,7 +30,11 @@ export default function ItemCard({ item }: ItemCardProps) {
             state={{ item }}
             className="block h-full text-inherit no-underline"
         >
-            <article className="flex h-full flex-col overflow-hidden rounded-2xl transition-shadow hover:shadow-md">
+            <article
+                className={`flex h-full flex-col overflow-hidden rounded-2xl transition-shadow hover:shadow-md ${
+                    isDevolvido ? "opacity-85" : ""
+                }`}
+            >
                 {/* Foto do item */}
                 <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-muted">
                     {item.foto && !imagemComErro ? (
@@ -53,17 +57,16 @@ export default function ItemCard({ item }: ItemCardProps) {
 
                     {/* Status */}
                     <span
-                        className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[item.status]}`}
+                        className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[item.status]}`}
                     >
+                        {isDevolvido && <CheckCircle2 className="size-3.5" />}
                         {statusLabels[item.status] ?? "Item"}
                     </span>
                 </div>
 
                 {/* Informações do item */}
                 <div className="flex flex-1 flex-col gap-2 bg-linear-to-b from-[#FFDD87] to-[#FFCA46] px-4 py-6">
-
                     <div className="flex flex-1 flex-col gap-2">
-
                         {/* Nome e tipo */}
                         <div className="flex items-start justify-between gap-3">
                             <h2
@@ -82,7 +85,7 @@ export default function ItemCard({ item }: ItemCardProps) {
                         <div className="flex items-center gap-2 text-sm text-neutral-700">
                             <MapPin className="size-4 shrink-0" />
                             <span className="line-clamp-1">
-                                {item.local?.trim() || "Local não informada"}
+                                {item.local?.trim() || "Local não informado"}
                             </span>
                         </div>
 
@@ -113,7 +116,6 @@ export default function ItemCard({ item }: ItemCardProps) {
                             {item.criadorNome}
                         </span>
                     </div>
-
                 </div>
             </article>
         </Link>
