@@ -33,6 +33,8 @@ export default function MyProfile() {
     const [returningId, setReturningId] = React.useState<number | null>(null)
     const [itemParaConfirmar, setItemParaConfirmar] =
         React.useState<Item | null>(null)
+    const [itemParaExcluir, setItemParaExcluir] =
+        React.useState<Item | null>(null)
 
     React.useEffect(() => {
         if (!user) {
@@ -102,21 +104,18 @@ export default function MyProfile() {
         }
     }
 
-    async function excluirItem(item: Item) {
-        const confirmou = window.confirm(
-            `Tem certeza de que deseja excluir o anúncio "${item.nome}"?`
-        )
-
-        if (!confirmou) return
+    async function confirmarExclusao() {
+        if (!itemParaExcluir) return
 
         try {
-            setDeletingId(item.idItem)
+            setDeletingId(itemParaExcluir.idItem)
 
-            await api.delete(`/v1/items/${item.idItem}`)
+            await api.delete(`/v1/items/${itemParaExcluir.idItem}`)
 
             setItems((itensAtuais) =>
-                itensAtuais.filter((i) => i.idItem !== item.idItem)
+                itensAtuais.filter((i) => i.idItem !== itemParaExcluir.idItem)
             )
+            setItemParaExcluir(null)
         } catch (err) {
             console.error(err)
             alert("Não foi possível excluir o anúncio. Tente novamente.")
@@ -196,15 +195,14 @@ export default function MyProfile() {
                                 {item.status !== "recuperado" && (
                                     <Button
                                         type="button"
-                                        variant="outline"
                                         size="sm"
-                                        className="w-full border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                                        className="h-8 w-full rounded-lg bg-primary text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
                                         disabled={isBusy}
                                         onClick={() =>
                                             setItemParaConfirmar(item)
                                         }
                                     >
-                                        <CheckCircle2 className="mr-1.5 size-4" />
+                                        <CheckCircle2 className="mr-1.5 size-3.5" />
                                         {returningId === item.idItem
                                             ? "Salvando..."
                                             : "Marcar como devolvido"}
@@ -213,13 +211,12 @@ export default function MyProfile() {
 
                                 <Button
                                     type="button"
-                                    variant="ghost"
                                     size="sm"
-                                    className="w-full text-red-600 hover:bg-red-50 hover:text-red-700"
+                                    className="h-8 w-full rounded-lg bg-red-600 text-xs font-semibold text-white shadow-xs hover:bg-red-700"
                                     disabled={isBusy}
-                                    onClick={() => excluirItem(item)}
+                                    onClick={() => setItemParaExcluir(item)}
                                 >
-                                    <Trash2 className="mr-1.5 size-4" />
+                                    <Trash2 className="mr-1.5 size-3.5" />
                                     {deletingId === item.idItem
                                         ? "Excluindo..."
                                         : "Excluir anúncio"}
@@ -315,7 +312,7 @@ export default function MyProfile() {
                 )}
             </section>
 
-            {/* Modal de confirmação */}
+            {/* Modal de confirmação de devolução */}
             <Dialog
                 modal={true}
                 open={Boolean(itemParaConfirmar)}
@@ -341,6 +338,7 @@ export default function MyProfile() {
                         <Button
                             type="button"
                             variant="outline"
+                            className="h-10 px-4 text-sm font-semibold"
                             disabled={returningId !== null}
                             onClick={() => setItemParaConfirmar(null)}
                         >
@@ -348,13 +346,59 @@ export default function MyProfile() {
                         </Button>
                         <Button
                             type="button"
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                             disabled={returningId !== null}
                             onClick={() => void confirmarDevolucao()}
                         >
                             {returningId !== null
                                 ? "Salvando..."
                                 : "Confirmar devolução"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal de confirmação de exclusão */}
+            <Dialog
+                modal={true}
+                open={Boolean(itemParaExcluir)}
+                onOpenChange={(open) => {
+                    if (!open && deletingId === null) {
+                        setItemParaExcluir(null)
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Excluir anúncio?</DialogTitle>
+                        <DialogDescription>
+                            Tem certeza de que deseja excluir permanentemente o
+                            anúncio <strong>"{itemParaExcluir?.nome}"</strong>?
+                            Esta ação não pode ser desfeita.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <DialogFooter className="gap-2 sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 px-4 text-sm font-semibold"
+                            disabled={deletingId !== null}
+                            onClick={() => setItemParaExcluir(null)}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            className="h-10 bg-red-600 px-4 text-sm font-semibold text-white! hover:bg-red-700"
+                            style={{ color: "#ffffff" }}
+                            disabled={deletingId !== null}
+                            onClick={() => void confirmarExclusao()}
+                        >
+                            {deletingId !== null
+                                ? "Excluindo..."
+                                : "Confirmar exclusão"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
