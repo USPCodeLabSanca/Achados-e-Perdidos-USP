@@ -7,9 +7,10 @@ import {
   MapPin,
   PackageSearch,
   Phone,
+  Trash2,
   UserRound,
 } from "lucide-react"
-import { Link, useLocation, useParams } from "react-router"
+import { Link, useLocation, useNavigate, useParams } from "react-router"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -50,13 +51,16 @@ function formatarData(data: string | null) {
 export default function ItemDetails() {
   const { id } = useParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const { user } = useAuth()
 
   const stateItem = (location.state as { item?: Item } | null)?.item ?? null
   const [item, setItem] = React.useState<Item | null>(stateItem)
   const [loading, setLoading] = React.useState(!stateItem && Boolean(id))
-  const [confirmOpen, setConfirmOpen] = React.useState(false)
+  const [confirmReturnOpen, setConfirmReturnOpen] = React.useState(false)
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false)
   const [submitting, setSubmitting] = React.useState(false)
+  const [deleting, setDeleting] = React.useState(false)
 
   React.useEffect(() => {
     if (stateItem) {
@@ -102,12 +106,28 @@ export default function ItemDetails() {
         status: "recuperado",
       })
       setItem(data)
-      setConfirmOpen(false)
+      setConfirmReturnOpen(false)
     } catch (err) {
       console.error(err)
       alert("Não foi possível marcar o item como devolvido. Tente novamente.")
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function confirmarExclusao() {
+    if (!item) return
+
+    try {
+      setDeleting(true)
+      await api.delete(`/v1/items/${item.idItem}`)
+      setConfirmDeleteOpen(false)
+      navigate("/", { replace: true })
+    } catch (err) {
+      console.error(err)
+      alert("Não foi possível excluir o anúncio. Tente novamente.")
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -158,23 +178,21 @@ export default function ItemDetails() {
           Voltar para a página inicial
         </Link>
 
-        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           {/* Foto do item */}
-          <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-            <div className="relative flex min-h-72 items-center justify-center bg-muted md:min-h-[480px]">
-              {item.foto ? (
-                <img
-                  src={item.foto}
-                  alt={item.nome}
-                  className="h-full max-h-[600px] w-full object-contain"
-                />
-              ) : (
-                <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                  <PackageSearch className="size-16" />
-                  <span>Sem foto disponível</span>
-                </div>
-              )}
-            </div>
+          <section className="self-start overflow-hidden rounded-2xl bg-white shadow-sm">
+            {item.foto ? (
+              <img
+                src={item.foto}
+                alt={item.nome}
+                className="mt-0 block h-auto max-h-[600px] w-full rounded-none object-contain"
+              />
+            ) : (
+              <div className="flex min-h-80 flex-col items-center justify-center gap-3 bg-muted text-muted-foreground">
+                <PackageSearch className="size-16" />
+                <span>Sem foto disponível</span>
+              </div>
+            )}
           </section>
 
           {/* Informações do item */}
@@ -198,7 +216,7 @@ export default function ItemDetails() {
               </h1>
 
               {isDevolvido && (
-                <div className="mb-5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+                <div className="mb-5 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
                   Este caso foi encerrado e o item já foi marcado como
                   devolvido.
                 </div>
@@ -226,15 +244,28 @@ export default function ItemDetails() {
                 </p>
               </div>
 
-              {isAutor && !isDevolvido && (
-                <div className="mt-6 border-t pt-5">
+              {isAutor && (
+                <div className="mt-6 flex flex-col gap-3 border-t pt-5">
+                  {!isDevolvido && (
+                    <Button
+                      type="button"
+                      className="h-11 w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90"
+                      disabled={submitting || deleting}
+                      onClick={() => setConfirmReturnOpen(true)}
+                    >
+                      <CheckCircle2 className="mr-2 size-4" />
+                      Marcar item como devolvido
+                    </Button>
+                  )}
+
                   <Button
                     type="button"
-                    className="w-full bg-emerald-600 text-white hover:bg-emerald-700"
-                    onClick={() => setConfirmOpen(true)}
+                    className="h-11 w-full rounded-xl bg-red-600 text-sm font-semibold !text-white shadow-xs hover:bg-red-700"
+                    disabled={submitting || deleting}
+                    onClick={() => setConfirmDeleteOpen(true)}
                   >
-                    <CheckCircle2 className="mr-2 size-4" />
-                    Marcar item como devolvido
+                    <Trash2 className="mr-2 size-4" />
+                    Excluir anúncio
                   </Button>
                 </div>
               )}
@@ -288,13 +319,13 @@ export default function ItemDetails() {
         </div>
       </div>
 
-      {/* Modal de confirmação */}
+      {/* Modal de confirmação de devolução */}
       <Dialog
         modal={true}
-        open={confirmOpen}
+        open={confirmReturnOpen}
         onOpenChange={(open) => {
           if (!open && !submitting) {
-            setConfirmOpen(false)
+            setConfirmReturnOpen(false)
           }
         }}
       >
@@ -312,18 +343,62 @@ export default function ItemDetails() {
             <Button
               type="button"
               variant="outline"
+              className="h-10 px-4 text-sm font-semibold"
               disabled={submitting}
-              onClick={() => setConfirmOpen(false)}
+              onClick={() => setConfirmReturnOpen(false)}
             >
               Cancelar
             </Button>
             <Button
               type="button"
-              className="bg-emerald-600 text-white hover:bg-emerald-700"
+              className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               disabled={submitting}
               onClick={() => void confirmarDevolucao()}
             >
               {submitting ? "Salvando..." : "Confirmar devolução"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal de confirmação de exclusão */}
+      <Dialog
+        modal={true}
+        open={confirmDeleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setConfirmDeleteOpen(false)
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Excluir anúncio?</DialogTitle>
+            <DialogDescription>
+              Tem certeza de que deseja excluir permanentemente o anúncio{" "}
+              <strong>"{item.nome}"</strong>? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogFooter className="gap-2 sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 px-4 text-sm font-semibold"
+              disabled={deleting}
+              onClick={() => setConfirmDeleteOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="h-10 bg-red-600 px-4 text-sm font-semibold text-white! hover:bg-red-700"
+              style={{ color: "#ffffff" }}
+              disabled={deleting}
+              onClick={() => void confirmarExclusao()}
+            >
+              {deleting ? "Excluindo..." : "Confirmar exclusão"}
             </Button>
           </DialogFooter>
         </DialogContent>
