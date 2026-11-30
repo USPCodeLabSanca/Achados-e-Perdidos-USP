@@ -1,9 +1,16 @@
+import { useLocation } from "react-router";
 
 export default function Footer() {
+  const { pathname } = useLocation();
+
+  if (pathname === "/login") {
+    return null;
+  }
+
   return (
     <footer className="bg-[#FFC943] px-6 py-8">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 sm:flex-row">
-        <a href="/" className="text-2xl font-bold text-white">
+        <a href="/" className="text-2xl font-bold text-neutral-900">
           USPerdi
         </a>
 
@@ -27,5 +34,5 @@ export default function Footer() {
         © 2026 USPerdi — Achados e Perdidos
       </p>
     </footer>
-  )
+  );
 }
