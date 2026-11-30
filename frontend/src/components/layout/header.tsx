@@ -1,5 +1,4 @@
 import AccountButton from "../shared/account-button";
-import SearchBar from "../shared/search-bar";
 import UsperdiLogo from "../shared/usperdi-logo";
 import { useTheme } from "../theme-provider";
 import { Link, useLocation } from "react-router";
@@ -17,20 +16,17 @@ export default function Header() {
     };
 
     return (
-        <header className="relative z-50 m-4 rounded-4xl flex items-center justify-between py-3.5 px-8 bg-primary text-primary-foreground drop-shadow-md">
-            <div className="flex gap-4 items-center">
-                <Link to="/" className="text-inherit no-underline">
-                    <UsperdiLogo iconSize={24} />
-                </Link>
-                <SearchBar />
-            </div>
+        <header className="relative z-50 m-4 flex items-center justify-between rounded-4xl bg-primary px-8 py-3.5 text-primary-foreground drop-shadow-md">
+            <Link to="/" className="text-inherit no-underline">
+                <UsperdiLogo iconSize={24} />
+            </Link>
 
             <div className="flex items-center gap-3">
                 <button
                     type="button"
                     onClick={toggleTheme}
                     title="Alternar tema claro/escuro"
-                    className="rounded-full p-2 text-primary-foreground/85 hover:bg-black/10 transition-colors cursor-pointer"
+                    className="cursor-pointer rounded-full p-2 text-primary-foreground/85 transition-colors hover:bg-black/10"
                 >
                     {theme === "dark" ? (
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
