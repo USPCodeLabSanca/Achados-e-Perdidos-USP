@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Mail,
   MapPin,
+  MessageCircle,
   PackageSearch,
   Phone,
   Trash2,
@@ -46,6 +47,36 @@ function formatarData(data: string | null) {
   if (Number.isNaN(dataFormatada.getTime())) return data
 
   return dataFormatada.toLocaleDateString("pt-BR")
+}
+
+function gerarLinkContato(item: Item) {
+  const primeiroNome = item.criadorNome?.trim().split(/\s+/)[0] || "olá"
+  const mensagem =
+    item.status === "encontrado"
+      ? `Olá, ${primeiroNome}! Vi no USPerdi que você encontrou o item "${item.nome}". Podemos conversar sobre a devolução?`
+      : item.status === "perdido"
+        ? `Olá, ${primeiroNome}! Vi no USPerdi sua publicação sobre o item perdido "${item.nome}". Gostaria de entrar em contato!`
+        : `Olá, ${primeiroNome}! Vi sua publicação sobre "${item.nome}" no USPerdi.`
+
+  const digitosTelefone = (item.criadorTelefone ?? "").replace(/\D/g, "")
+
+  if (digitosTelefone.length >= 10) {
+    const numeroComDdi =
+      digitosTelefone.startsWith("55") && digitosTelefone.length >= 12
+        ? digitosTelefone
+        : `55${digitosTelefone}`
+
+    return {
+      href: `https://wa.me/${numeroComDdi}?text=${encodeURIComponent(mensagem)}`,
+      isWhatsApp: true,
+    }
+  }
+
+  const assunto = `[USPerdi] Contato sobre: ${item.nome}`
+  return {
+    href: `mailto:${item.criadorEmail}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(mensagem)}`,
+    isWhatsApp: false,
+  }
 }
 
 export default function ItemDetails() {
@@ -166,6 +197,7 @@ export default function ItemDetails() {
 
   const isAutor = Boolean(user && user.emailUsp === item.criadorEmail)
   const isDevolvido = item.status === "recuperado"
+  const linkContato = gerarLinkContato(item)
 
   return (
     <main className="min-h-screen bg-[#FFF0D8] px-4 py-8 md:px-8">
@@ -314,6 +346,35 @@ export default function ItemDetails() {
                   </a>
                 )}
               </div>
+
+              {!isAutor && (
+                <div className="mt-6 border-t pt-5">
+                  <a
+                    href={linkContato.href}
+                    target={linkContato.isWhatsApp ? "_blank" : undefined}
+                    rel={
+                      linkContato.isWhatsApp ? "noopener noreferrer" : undefined
+                    }
+                    className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white no-underline shadow-xs transition-colors ${
+                      linkContato.isWhatsApp
+                        ? "bg-emerald-600 hover:bg-emerald-700"
+                        : "bg-violet-600 hover:bg-violet-700"
+                    }`}
+                  >
+                    {linkContato.isWhatsApp ? (
+                      <>
+                        <MessageCircle className="size-4" />
+                        Entrar em contato via WhatsApp
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="size-4" />
+                        Entrar em contato por e-mail
+                      </>
+                    )}
+                  </a>
+                </div>
+              )}
             </section>
           </div>
         </div>
