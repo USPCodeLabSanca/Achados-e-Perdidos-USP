@@ -7,6 +7,7 @@ import ItemDetails from "./pages/item-details"
 import MyProfile from "./pages/my-profile"
 import { useAuth } from "@/contexts/auth-context"
 import RegistrationModal from "@/components/shared/registration-modal"
+import { Toaster } from "@/components/ui/toast"
 import dayjs from 'dayjs';
 import 'dayjs/locale/pt-br';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -33,7 +34,7 @@ export default function App() {
   const { userNotFound, loading } = useAuth()
   console.log(userNotFound, loading)
   return (
-    <>
+    <Toaster>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
@@ -49,6 +50,6 @@ export default function App() {
       {!loading && userNotFound &&
         <RegistrationModal open={true} />
       }
-    </>
+    </Toaster>
   )
 }

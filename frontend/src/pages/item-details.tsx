@@ -13,7 +13,8 @@ import {
     UserRound,
 } from "lucide-react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "cn"
 import {
     Dialog,
     DialogContent,
@@ -160,12 +161,10 @@ export default function ItemDetails() {
 
                     <Link
                         to="/"
-                        className=""
+                        className={cn(buttonVariants(), "no-underline")}
                     >
-                        <Button>
-                            <ArrowLeft className="size-4" />
-                            Voltar para a página inicial
-                        </Button>
+                        <ArrowLeft className="size-4" />
+                        Voltar para a página inicial
                     </Link>
                 </div>
             </main>
@@ -179,11 +178,12 @@ export default function ItemDetails() {
     return (
         <main className="min-h-screen bg-background py-8 md:px-8">
             <div className="mx-auto max-w-6xl">
-                <Link to="/">
-                    <Button className={"p-4 mb-6"}>
-                        <ArrowLeft className="size-4" />
-                        Voltar para a página inicial
-                    </Button>
+                <Link
+                    to="/"
+                    className={cn(buttonVariants(), "mb-6 p-4 no-underline")}
+                >
+                    <ArrowLeft className="size-4" />
+                    Voltar para a página inicial
                 </Link>
 
                 <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">

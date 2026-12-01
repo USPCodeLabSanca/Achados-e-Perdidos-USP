@@ -163,7 +163,7 @@ export default function Home() {
 
           <div className="relative z-10 flex flex-col items-center justify-center gap-4">
             <h1 className="text-center text-4xl font-medium text-white sm:text-6xl">
-              Achados e Perdidos
+              Perdeu ou encontrou algo no campus?
             </h1>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5">

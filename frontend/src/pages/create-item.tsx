@@ -2,9 +2,11 @@ import React from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { AlertCircle, ImagePlus, RefreshCw, Trash2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "cn"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "@/components/ui/toast"
 import {
     Select,
     SelectContent,
@@ -155,10 +157,22 @@ export default function CreateItem() {
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["items"] })
+            toast.add({
+                title: isEncontrado
+                    ? "Item encontrado publicado!"
+                    : "Item perdido publicado!",
+                description: "Sua publicação já está disponível na página inicial.",
+                type: "success",
+            })
             navigate("/")
         },
         onError: (error) => {
             console.error(error)
+            toast.add({
+                title: "Erro ao publicar item",
+                description: "Não foi possível salvar a publicação. Tente novamente.",
+                type: "error",
+            })
         },
     })
 
@@ -437,13 +451,14 @@ export default function CreateItem() {
                         </div>
 
                         <div className="mt-auto flex justify-end gap-3">
-                            <Link to="/">
-                                <Button
-                                    type="button"
-                                    className="bg-neutral-200 font-semibold text-neutral-900 hover:bg-neutral-300"
-                                >
-                                    Cancelar
-                                </Button>
+                            <Link
+                                to="/"
+                                className={cn(
+                                    buttonVariants(),
+                                    "bg-neutral-200 font-semibold text-neutral-900 no-underline hover:bg-neutral-300"
+                                )}
+                            >
+                                Cancelar
                             </Link>
 
                             <Button
