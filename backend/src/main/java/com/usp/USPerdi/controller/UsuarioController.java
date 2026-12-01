@@ -32,10 +32,7 @@ public class UsuarioController {
             @Valid @RequestBody UsuarioCompletarCadastroDTO dto,
             @AuthenticationPrincipal Jwt jwt){
 
-        String fotoGoogle = null;
-        if (jwt != null){
-            fotoGoogle = jwt.getClaimAsString("picture");
-        }
+        String fotoGoogle = jwt != null ? jwt.getClaimAsString("picture") : null;
 
         return ResponseEntity.status(201).body(usuarioService.completarCadastro(dto, fotoGoogle));
     }

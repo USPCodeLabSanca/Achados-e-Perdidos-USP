@@ -2,7 +2,6 @@ import { GoogleLogin } from '@react-oauth/google';
 import { useNavigate } from 'react-router';
 import api from '../lib/axios';
 import { useAuth } from '@/contexts/auth-context';
-import UsperdiLogo from '@/components/shared/usperdi-logo';
 import { useTheme } from '@/components/theme-provider';
 
 export default function Login() {
@@ -48,7 +47,7 @@ export default function Login() {
                 {/* Lado esquerdo: marca USPerdi */}
                 <div className="flex flex-col justify-between gap-10 bg-primary p-8 md:p-10 text-primary-foreground">
                     <h1 className="text-primary-foreground">
-                        <UsperdiLogo iconSize={28} />
+                        USPerdi
                     </h1>
 
                     <div className="space-y-1">

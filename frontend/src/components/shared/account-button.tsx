@@ -19,8 +19,14 @@ export default function AccountButton() {
         user ? (
             <Popover>
                 <PopoverTrigger render={
-                    <Button variant="secondary" className={"rounded-full"} size="icon-lg">
-                        <img src={user.foto || ""} alt="Avatar" />
+                    <Button variant="secondary" className="overflow-hidden rounded-full p-0" size="icon-lg">
+                        {user.foto ? (
+                            <img src={user.foto} alt="Avatar" className="size-full object-cover" />
+                        ) : (
+                            <span className="text-sm font-semibold">
+                                {user.nome.charAt(0).toUpperCase()}
+                            </span>
+                        )}
                     </Button>
                 } />
                 <PopoverContent align="start">

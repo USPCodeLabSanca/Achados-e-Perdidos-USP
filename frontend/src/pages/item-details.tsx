@@ -1,4 +1,5 @@
 import React from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft,
   CalendarDays,
@@ -83,88 +84,62 @@ export default function ItemDetails() {
   const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
 
   const stateItem = (location.state as { item?: Item } | null)?.item ?? null
-  const [item, setItem] = React.useState<Item | null>(stateItem)
-  const [loading, setLoading] = React.useState(!stateItem && Boolean(id))
   const [confirmReturnOpen, setConfirmReturnOpen] = React.useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false)
-  const [submitting, setSubmitting] = React.useState(false)
-  const [deleting, setDeleting] = React.useState(false)
 
-  React.useEffect(() => {
-    if (stateItem) {
-      setItem(stateItem)
-      setLoading(false)
-      return
-    }
+  const { data: item = null, isLoading: loading } = useQuery<Item | null>({
+    queryKey: ["items", "detail", id],
+    enabled: Boolean(id),
+    initialData: stateItem ?? undefined,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<Item>(`/v1/items/${id}`, { signal })
+      return data
+    },
+  })
 
-    if (!id) return
-
-    const controller = new AbortController()
-
-    async function buscarItem() {
-      setLoading(true)
-      try {
-        const { data } = await api.get<Item>(`/v1/items/${id}`, {
-          signal: controller.signal,
-        })
-        setItem(data)
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          console.error(err)
-          setItem(null)
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void buscarItem()
-
-    return () => controller.abort()
-  }, [id, stateItem])
-
-  async function confirmarDevolucao() {
-    if (!item) return
-
-    try {
-      setSubmitting(true)
-      const { data } = await api.patch<Item>(`/v1/items/${item.idItem}`, {
+  const returnMutation = useMutation({
+    mutationFn: async (idItem: number) => {
+      const { data } = await api.patch<Item>(`/v1/items/${idItem}`, {
         status: "recuperado",
       })
-      setItem(data)
+      return data
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(["items", "detail", id], data)
+      void queryClient.invalidateQueries({ queryKey: ["items"] })
       setConfirmReturnOpen(false)
-    } catch (err) {
+    },
+    onError: (err) => {
       console.error(err)
       alert("Não foi possível marcar o item como devolvido. Tente novamente.")
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    },
+  })
 
-  async function confirmarExclusao() {
-    if (!item) return
-
-    try {
-      setDeleting(true)
-      await api.delete(`/v1/items/${item.idItem}`)
+  const deleteMutation = useMutation({
+    mutationFn: async (idItem: number) => {
+      await api.delete(`/v1/items/${idItem}`)
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["items"] })
       setConfirmDeleteOpen(false)
       navigate("/", { replace: true })
-    } catch (err) {
+    },
+    onError: (err) => {
       console.error(err)
-      alert("Não foi possível excluir o anúncio. Tente novamente.")
-    } finally {
-      setDeleting(false)
-    }
-  }
+      alert("Não foi possível excluir o item. Tente novamente.")
+    },
+  })
+
+  const submitting = returnMutation.isPending
+  const deleting = deleteMutation.isPending
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-[#FFF0D8] px-4 py-12 text-center">
+      <main className="min-h-screen bg-background px-4 py-12 text-center">
         Carregando informações do item...
       </main>
     )
@@ -172,8 +147,8 @@ export default function ItemDetails() {
 
   if (!item) {
     return (
-      <main className="min-h-screen bg-[#FFF0D8] px-4 py-12">
-        <div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 text-center shadow-sm">
+      <main className="min-h-screen bg-background px-4 py-12">
+        <div className="mx-auto max-w-2xl rounded-2xl bg-card p-8 text-center text-card-foreground shadow-sm">
           <PackageSearch className="mx-auto mb-4 size-12 text-muted-foreground" />
 
           <h1 className="mb-2 text-2xl font-bold">Item não encontrado</h1>
@@ -185,7 +160,7 @@ export default function ItemDetails() {
 
           <Link
             to="/"
-            className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-3 font-semibold text-white no-underline transition-colors hover:bg-violet-700"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-3 font-semibold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
           >
             <ArrowLeft className="size-4" />
             Voltar para a página inicial
@@ -200,11 +175,11 @@ export default function ItemDetails() {
   const linkContato = gerarLinkContato(item)
 
   return (
-    <main className="min-h-screen bg-[#FFF0D8] px-4 py-8 md:px-8">
+    <main className="min-h-screen bg-background px-4 py-8 md:px-8">
       <div className="mx-auto max-w-6xl">
         <Link
           to="/"
-          className="mb-6 inline-flex items-center gap-2 font-medium text-violet-700 no-underline hover:text-violet-900"
+          className="mb-6 inline-flex items-center gap-2 font-medium text-primary no-underline hover:text-primary/80"
         >
           <ArrowLeft className="size-5" />
           Voltar para a página inicial
@@ -212,7 +187,7 @@ export default function ItemDetails() {
 
         <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           {/* Foto do item */}
-          <section className="self-start overflow-hidden rounded-2xl bg-white shadow-sm">
+          <section className="self-start overflow-hidden rounded-2xl bg-card shadow-sm">
             {item.foto ? (
               <img
                 src={item.foto}
@@ -229,7 +204,7 @@ export default function ItemDetails() {
 
           {/* Informações do item */}
           <div className="flex flex-col gap-6">
-            <section className="rounded-2xl bg-white p-6 shadow-sm">
+            <section className="rounded-2xl bg-card p-6 text-card-foreground shadow-sm">
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[item.status]}`}
@@ -243,12 +218,12 @@ export default function ItemDetails() {
                 </span>
               </div>
 
-              <h1 className="mb-5 text-3xl font-bold text-neutral-900">
+              <h1 className="mb-5 text-3xl font-bold text-card-foreground">
                 {item.nome}
               </h1>
 
               {isDevolvido && (
-                <div className="mb-5 rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">
+                <div className="mb-5 rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">
                   Este caso foi encerrado e o item já foi marcado como
                   devolvido.
                 </div>
@@ -256,22 +231,22 @@ export default function ItemDetails() {
 
               <div className="mb-5 space-y-3 text-sm text-muted-foreground">
                 <div className="flex items-center gap-3">
-                  <MapPin className="size-5 shrink-0 text-violet-600" />
+                  <MapPin className="size-5 shrink-0 text-primary" />
                   <span>{item.local?.trim() || "Local não informado"}</span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <CalendarDays className="size-5 shrink-0 text-violet-600" />
+                  <CalendarDays className="size-5 shrink-0 text-primary" />
                   <span>{formatarData(item.dataOcorrencia)}</span>
                 </div>
               </div>
 
               <div className="border-t pt-5">
-                <h2 className="mb-3 text-lg font-semibold text-neutral-900">
+                <h2 className="mb-3 text-lg font-semibold text-card-foreground">
                   Descrição
                 </h2>
 
-                <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted-foreground">
                   {item.descricao?.trim() || "Nenhuma descrição foi informada."}
                 </p>
               </div>
@@ -292,20 +267,21 @@ export default function ItemDetails() {
 
                   <Button
                     type="button"
-                    className="h-11 w-full rounded-xl bg-red-600 text-sm font-semibold !text-white shadow-xs hover:bg-red-700"
+                    variant="destructive"
+                    className="h-11 w-full rounded-xl bg-destructive text-sm font-semibold text-white shadow-xs hover:bg-destructive/90"
                     disabled={submitting || deleting}
                     onClick={() => setConfirmDeleteOpen(true)}
                   >
                     <Trash2 className="mr-2 size-4" />
-                    Excluir anúncio
+                    Excluir item
                   </Button>
                 </div>
               )}
             </section>
 
             {/* Informações de quem cadastrou */}
-            <section className="rounded-2xl bg-white p-6 shadow-sm">
-              <h2 className="mb-5 text-lg font-semibold text-neutral-900">
+            <section className="rounded-2xl bg-card p-6 text-card-foreground shadow-sm">
+              <h2 className="mb-5 text-lg font-semibold text-card-foreground">
                 Cadastrado por
               </h2>
 
@@ -317,12 +293,12 @@ export default function ItemDetails() {
                     className="size-12 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex size-12 items-center justify-center rounded-full bg-violet-100 text-violet-700">
+                  <div className="flex size-12 items-center justify-center rounded-full bg-primary/15 text-primary">
                     <UserRound className="size-6" />
                   </div>
                 )}
 
-                <span className="font-semibold text-neutral-900">
+                <span className="font-semibold text-card-foreground">
                   {item.criadorNome}
                 </span>
               </div>
@@ -330,7 +306,7 @@ export default function ItemDetails() {
               <div className="space-y-4 text-sm">
                 <a
                   href={`mailto:${item.criadorEmail}`}
-                  className="flex items-center gap-3 break-all text-violet-700 no-underline hover:underline"
+                  className="flex items-center gap-3 break-all text-primary no-underline hover:underline"
                 >
                   <Mail className="size-5 shrink-0" />
                   {item.criadorEmail}
@@ -339,7 +315,7 @@ export default function ItemDetails() {
                 {item.criadorTelefone && (
                   <a
                     href={`tel:${item.criadorTelefone}`}
-                    className="flex items-center gap-3 text-violet-700 no-underline hover:underline"
+                    className="flex items-center gap-3 text-primary no-underline hover:underline"
                   >
                     <Phone className="size-5 shrink-0" />
                     {item.criadorTelefone}
@@ -355,10 +331,10 @@ export default function ItemDetails() {
                     rel={
                       linkContato.isWhatsApp ? "noopener noreferrer" : undefined
                     }
-                    className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white no-underline shadow-xs transition-colors ${
+                    className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold no-underline shadow-xs transition-colors ${
                       linkContato.isWhatsApp
-                        ? "bg-emerald-600 hover:bg-emerald-700"
-                        : "bg-violet-600 hover:bg-violet-700"
+                        ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                        : "bg-primary text-primary-foreground hover:bg-primary/90"
                     }`}
                   >
                     {linkContato.isWhatsApp ? (
@@ -414,7 +390,7 @@ export default function ItemDetails() {
               type="button"
               className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               disabled={submitting}
-              onClick={() => void confirmarDevolucao()}
+              onClick={() => returnMutation.mutate(item.idItem)}
             >
               {submitting ? "Salvando..." : "Confirmar devolução"}
             </Button>
@@ -434,9 +410,9 @@ export default function ItemDetails() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Excluir anúncio?</DialogTitle>
+            <DialogTitle>Excluir item?</DialogTitle>
             <DialogDescription>
-              Tem certeza de que deseja excluir permanentemente o anúncio{" "}
+              Tem certeza de que deseja excluir permanentemente o item{" "}
               <strong>"{item.nome}"</strong>? Esta ação não pode ser desfeita.
             </DialogDescription>
           </DialogHeader>
@@ -457,7 +433,7 @@ export default function ItemDetails() {
               className="h-10 bg-red-600 px-4 text-sm font-semibold text-white! hover:bg-red-700"
               style={{ color: "#ffffff" }}
               disabled={deleting}
-              onClick={() => void confirmarExclusao()}
+              onClick={() => deleteMutation.mutate(item.idItem)}
             >
               {deleting ? "Excluindo..." : "Confirmar exclusão"}
             </Button>

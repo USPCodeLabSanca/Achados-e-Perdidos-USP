@@ -1,4 +1,4 @@
-import { CheckCircle2, MapPin, PackageSearch } from "lucide-react"
+import { CheckCircle2, PackageSearch } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 import dayjs from "dayjs"
@@ -31,9 +31,8 @@ export default function ItemCard({ item }: ItemCardProps) {
             className="block h-full text-inherit no-underline"
         >
             <article
-                className={`flex h-full flex-col overflow-hidden rounded-2xl transition-shadow hover:shadow-md ${
-                    isDevolvido ? "opacity-85" : ""
-                }`}
+                className={`flex h-full flex-col overflow-hidden rounded-2xl transition-transform duration-150 hover:-translate-y-0.5 ${isDevolvido ? "opacity-85" : ""
+                    }`}
             >
                 {/* Foto do item */}
                 <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-muted">
@@ -55,49 +54,49 @@ export default function ItemCard({ item }: ItemCardProps) {
                         </div>
                     )}
 
-                    {/* Status */}
-                    <span
-                        className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[item.status]}`}
-                    >
-                        {isDevolvido && <CheckCircle2 className="size-3.5" />}
-                        {statusLabels[item.status] ?? "Item"}
-                    </span>
+                    <div className="flex flex-wrap absolute left-3 top-3 gap-2">
+                        {/* Status */}
+                        <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[item.status]}`}
+                        >
+                            {isDevolvido && <CheckCircle2 className="size-3.5" />}
+                            {statusLabels[item.status] ?? "Item"}
+                        </span>
+                        <span className="shrink-0 mt-0 rounded-full bg-white text-black px-2.5 py-1 text-xs font-medium">
+                            {item.tipo}
+                        </span>
+                    </div>
                 </div>
 
+
                 {/* Informações do item */}
-                <div className="flex flex-1 flex-col gap-2 bg-linear-to-b from-[#FFDD87] to-[#FFCA46] px-4 py-6">
-                    <div className="flex flex-1 flex-col gap-2">
-                        {/* Nome e tipo */}
-                        <div className="flex items-start justify-between gap-3">
-                            <h2
-                                className="text-xl mt-0 font-semibold"
-                                title={item.nome}
-                            >
-                                {item.nome}
-                            </h2>
+                <div className="flex flex-1 flex-col justify-between gap-4 bg-linear-to-b from-[#FFDD87] to-[#FFCA46] px-4 py-6">
+                    <div className="mt-0 flex flex-col">
+                        {/* Nome */}
+                        <h3
+                            className="mt-0 leading-snug text-sm md:text-lg line-clamp-2 font-semibold text-black"
+                            title={item.nome}
+                        >
+                            {item.nome}
+                        </h3>
 
-                            <span className="shrink-0 mt-0 rounded-full bg-white/50 px-2.5 py-1 text-xs font-medium">
-                                {item.tipo}
-                            </span>
-                        </div>
+                        {/* Local, data e criador */}
 
-                        {/* Local */}
-                        <div className="flex items-center gap-2 text-sm text-neutral-700">
-                            <MapPin className="size-4 shrink-0" />
+                        <div className="text-[#62615E] mt-0 text-xs md:text-sm">
+                            {/* Local */}
                             <span className="line-clamp-1">
                                 {item.local?.trim() || "Local não informado"}
                             </span>
-                        </div>
 
-                        {/* Data */}
-                        <span
-                            className="text-sm font-medium text-muted-foreground"
-                            title={item.dataOcorrencia || ""}
-                        >
-                            {item.dataOcorrencia
-                                ? dayjs(item.dataOcorrencia).fromNow()
-                                : "Data não informada"}
-                        </span>
+                            {/* Data */}
+                            <span
+                                title={item.dataOcorrencia || ""}
+                            >
+                                {item.dataOcorrencia
+                                    ? dayjs(item.dataOcorrencia).fromNow()
+                                    : "Data não informada"}
+                            </span>
+                        </div>
                     </div>
 
                     {/* Criador */}
@@ -111,11 +110,11 @@ export default function ItemCard({ item }: ItemCardProps) {
                         ) : (
                             <div className="size-6 rounded-full bg-white/60" />
                         )}
-
-                        <span className="text-xs font-medium">
+                        <span className="text-xs font-medium text-black">
                             {item.criadorNome}
                         </span>
                     </div>
+
                 </div>
             </article>
         </Link>

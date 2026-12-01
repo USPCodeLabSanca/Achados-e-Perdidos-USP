@@ -1,10 +1,10 @@
 import React from "react"
-import { Link, useNavigate } from "react-router"
-import { ImagePlus, RefreshCw, Trash2, AlertCircle } from "lucide-react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { AlertCircle, ImagePlus, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import api from "@/lib/axios"
 import {
     Select,
     SelectContent,
@@ -13,12 +13,26 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import api from "@/lib/axios"
+
+type ItemReportStatus = "encontrado" | "perdido"
+
+const statusOptions = [
+    { label: "Item Encontrado (Achei)", value: "encontrado" },
+    { label: "Item Perdido (Perdi)", value: "perdido" },
+]
 
 const tipos = [
     { label: "Selecione o tipo", value: null },
-    { label: "Objeto", value: "objeto" },
-    { label: "Documento", value: "documento" },
-    { label: "Roupa", value: "roupa" },
+    { label: "Acessórios", value: "Acessórios" },
+    { label: "Chaves", value: "Chaves" },
+    { label: "Documentos", value: "Documentos" },
+    { label: "Eletrônicos", value: "Eletrônicos" },
+    { label: "Garrafas e Copos", value: "Garrafas e Copos" },
+    { label: "Material Acadêmico", value: "Material Acadêmico" },
+    { label: "Mochilas e Bolsas", value: "Mochilas e Bolsas" },
+    { label: "Vestuário", value: "Vestuário" },
+    { label: "Outros", value: "Outros" },
 ]
 
 const FORMATOS_PERMITIDOS = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
@@ -32,10 +46,19 @@ function formatarTamanhoArquivo(bytes: number) {
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-export default function LostItem() {
-    const navigate = useNavigate()
-    const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+function parseStatus(raw: string | null | undefined): ItemReportStatus {
+    return raw === "perdido" ? "perdido" : "encontrado"
+}
 
+export default function CreateItem() {
+    const navigate = useNavigate()
+    const queryClient = useQueryClient()
+    const { status: routeStatus } = useParams()
+    const [searchParams] = useSearchParams()
+    const fileInputRef = React.useRef<HTMLInputElement | null>(null)
+    const initialStatus = parseStatus(searchParams.get("status") ?? routeStatus)
+
+    const [statusItem, setStatusItem] = React.useState<ItemReportStatus>(initialStatus)
     const [nome, setNome] = React.useState("")
     const [local, setLocal] = React.useState("")
     const [data, setData] = React.useState("")
@@ -44,7 +67,10 @@ export default function LostItem() {
     const [fotoPreview, setFotoPreview] = React.useState<string | null>(null)
     const [erroFoto, setErroFoto] = React.useState<string | null>(null)
     const [tipo, setTipo] = React.useState<string | null>(null)
-    const [enviando, setEnviando] = React.useState(false)
+
+    React.useEffect(() => {
+        setStatusItem(parseStatus(searchParams.get("status") ?? routeStatus))
+    }, [routeStatus, searchParams])
 
     React.useEffect(() => {
         if (!foto) {
@@ -92,12 +118,10 @@ export default function LostItem() {
         }
     }
 
-    const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault()
-        if (erroFoto || enviando) return
+    const isEncontrado = statusItem === "encontrado"
 
-        try {
-            setEnviando(true)
+    const createMutation = useMutation({
+        mutationFn: async () => {
             const formData = new FormData()
 
             formData.append(
@@ -118,29 +142,70 @@ export default function LostItem() {
 
             if (foto) formData.append("foto", foto)
 
-            await api.post("/v1/items/lost", formData)
+            const endpoint = isEncontrado ? "/v1/items/found" : "/v1/items/lost"
+            await api.post(endpoint, formData)
+        },
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["items"] })
             navigate("/")
-        } catch (error) {
+        },
+        onError: (error) => {
             console.error(error)
-            alert("Não foi possível cadastrar o item. Verifique os dados e tente novamente.")
-        } finally {
-            setEnviando(false)
-        }
+        },
+    })
+
+    const enviando = createMutation.isPending
+
+    const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        if (!erroFoto && !enviando) createMutation.mutate()
     }
 
     return (
-        <div className="flex flex-1 flex-col bg-[#FFF0D8]">
+        <div className="flex flex-1 flex-col">
+            {/* Formulário */}
             <section className="mx-auto w-full max-w-6xl px-4 py-8">
-                <h2 className="mb-3 font-semibold">
-                    Relatar um Item Perdido:
+                <h2 className="mt-0 mb-3 font-semibold">
+                    {isEncontrado
+                        ? "Relatar um Item Encontrado:"
+                        : "Relatar um Item Perdido:"}
                 </h2>
 
                 <form
                     onSubmit={onSubmit}
-                    className="grid gap-10 rounded-md bg-white p-6 md:grid-cols-2 md:p-10"
+                    className="grid gap-10 rounded-md bg-card p-6 md:grid-cols-2 md:p-10"
                 >
                     {/* Campos de texto */}
                     <div className="flex flex-col gap-6">
+                        <div className="flex flex-col gap-2">
+                            <label htmlFor="status-item" className="text-sm">
+                                Situação:
+                            </label>
+                            <Select
+                                id="status-item"
+                                items={statusOptions}
+                                value={statusItem}
+                                onValueChange={(val) => {
+                                    if (val === "encontrado" || val === "perdido") {
+                                        setStatusItem(val)
+                                    }
+                                }}
+                            >
+                                <SelectTrigger className="w-full max-w-60">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {statusOptions.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
                         <div className="flex flex-col gap-2">
                             <label htmlFor="item" className="text-sm">
                                 Item:
@@ -151,13 +216,14 @@ export default function LostItem() {
                                 placeholder="Nome do item"
                                 value={nome}
                                 onChange={(e) => setNome(e.target.value)}
-                                required
                             />
                         </div>
 
                         <div className="flex flex-col gap-2">
                             <label htmlFor="location" className="text-sm">
-                                Local onde perdeu:
+                                {isEncontrado
+                                    ? "Local onde encontrou:"
+                                    : "Último local onde foi visto:"}
                             </label>
                             <Input
                                 id="location"
@@ -165,13 +231,14 @@ export default function LostItem() {
                                 placeholder="Local"
                                 value={local}
                                 onChange={(e) => setLocal(e.target.value)}
-                                required
                             />
                         </div>
 
                         <div className="flex flex-col gap-2">
                             <label htmlFor="date" className="text-sm">
-                                Data em que perdeu:
+                                {isEncontrado
+                                    ? "Data em que encontrou:"
+                                    : "Data em que perdeu:"}
                             </label>
                             <Input
                                 id="date"
@@ -182,20 +249,30 @@ export default function LostItem() {
                             />
                         </div>
 
-                        <Select id="tipo-1" items={tipos} onValueChange={setTipo} value={tipo}>
-                            <SelectTrigger className="w-full max-w-48">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    {tipos.map((itemTipo) => (
-                                        <SelectItem key={itemTipo.value} value={itemTipo.value}>
-                                            {itemTipo.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
+                        <div className="flex flex-col gap-2">
+                            <label htmlFor="tipo-1" className="text-sm">
+                                Categoria:
+                            </label>
+                            <Select
+                                id="tipo-1"
+                                items={tipos}
+                                onValueChange={setTipo}
+                                value={tipo}
+                            >
+                                <SelectTrigger className="w-full max-w-48">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {tipos.map((t) => (
+                                            <SelectItem key={t.value} value={t.value}>
+                                                {t.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
 
                         <div className="flex flex-col gap-2">
                             <label htmlFor="description" className="text-sm">
@@ -212,7 +289,7 @@ export default function LostItem() {
                         </div>
                     </div>
 
-                    {/* Foto com pré-visualização e ações */}
+                    {/* Foto e botões */}
                     <div className="flex flex-col gap-6">
                         <div className="flex flex-col gap-2">
                             <label htmlFor="photo" className="text-sm">
@@ -224,28 +301,28 @@ export default function LostItem() {
                                 id="photo"
                                 name="photo"
                                 type="file"
-                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                                accept="image/jpeg,image/jpg,image/png,image/webp"
                                 className="sr-only"
                                 onChange={handleSelecionarFoto}
                             />
 
                             {fotoPreview && foto ? (
                                 <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
-                                    <div className="flex h-64 w-full items-center justify-center overflow-hidden rounded-lg bg-white">
+                                    <div className="flex min-h-60 items-center justify-center overflow-hidden rounded-lg bg-white p-2">
                                         <img
                                             src={fotoPreview}
-                                            alt="Prévia da foto do item perdido"
-                                            className="mt-0 block max-h-64 w-full rounded-none object-contain"
+                                            alt={
+                                                isEncontrado
+                                                    ? "Prévia da foto do item encontrado"
+                                                    : "Prévia da foto do item perdido"
+                                            }
+                                            className="mt-0 max-h-72 w-full rounded-none object-contain"
                                         />
                                     </div>
 
                                     <div className="flex items-center justify-between gap-2 text-xs text-neutral-600">
-                                        <span className="truncate font-medium text-neutral-800">
-                                            {foto.name}
-                                        </span>
-                                        <span className="shrink-0">
-                                            {formatarTamanhoArquivo(foto.size)}
-                                        </span>
+                                        <span className="truncate font-medium">{foto.name}</span>
+                                        <span className="shrink-0">{formatarTamanhoArquivo(foto.size)}</span>
                                     </div>
 
                                     <div className="flex flex-wrap gap-2">

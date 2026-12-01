@@ -10,5 +10,10 @@ public record UsuarioAtualizarPerfilDTO(
         String nome,
         Campus campus,
         @Size(max=20, message = "O tamanho maximo de telefone é 20 caracteres")
-        String telefone
-) {}
+        String telefone,
+        String foto
+) {
+        public UsuarioAtualizarPerfilDTO(String nome, Campus campus, String telefone) {
+                this(nome, campus, telefone, null);
+        }
+}
