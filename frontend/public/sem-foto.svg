@@ -1,0 +1,9 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#F3F4F6"/>
+  <g stroke="#9CA3AF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M210 250L300 200L390 250V350L300 400L210 350V250Z"/>
+    <path d="M210 250L300 300L390 250"/>
+    <path d="M300 300V400"/>
+  </g>
+  <text x="300" y="455" text-anchor="middle" fill="#6B7280" font-family="system-ui, sans-serif" font-size="24" font-weight="600">Sem foto</text>
+</svg>

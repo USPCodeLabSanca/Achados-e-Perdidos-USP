@@ -1,5 +1,6 @@
 import React from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { AlertCircle, ImagePlus, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -33,6 +34,17 @@ const tipos = [
     { label: "Outros", value: "Outros" },
 ]
 
+const FORMATOS_PERMITIDOS = ["image/jpeg", "image/jpg", "image/png", "image/webp"]
+const EXTENSOES_PERMITIDAS = /\.(jpe?g|png|webp)$/i
+const TAMANHO_MAXIMO_BYTES = 5 * 1024 * 1024 // 5 MB (mesmo limite do backend)
+
+function formatarTamanhoArquivo(bytes: number) {
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(0)} KB`
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
+
 function parseStatus(raw: string | null | undefined): ItemReportStatus {
     return raw === "perdido" ? "perdido" : "encontrado"
 }
@@ -41,6 +53,7 @@ export default function CreateItem() {
     const navigate = useNavigate()
     const { status: routeStatus } = useParams()
     const [searchParams] = useSearchParams()
+    const fileInputRef = React.useRef<HTMLInputElement | null>(null)
     const initialStatus = parseStatus(searchParams.get("status") ?? routeStatus)
 
     const [statusItem, setStatusItem] = React.useState<ItemReportStatus>(initialStatus)
@@ -50,7 +63,9 @@ export default function CreateItem() {
     const [descricao, setDescricao] = React.useState("")
     const [foto, setFoto] = React.useState<File | null>(null)
     const [fotoPreview, setFotoPreview] = React.useState<string | null>(null)
+    const [erroFoto, setErroFoto] = React.useState<string | null>(null)
     const [tipo, setTipo] = React.useState<string | null>(null)
+    const [enviando, setEnviando] = React.useState(false)
 
     React.useEffect(() => {
         setStatusItem(parseStatus(searchParams.get("status") ?? routeStatus))
@@ -68,11 +83,48 @@ export default function CreateItem() {
         return () => URL.revokeObjectURL(url)
     }, [foto])
 
+    function handleSelecionarFoto(e: React.ChangeEvent<HTMLInputElement>) {
+        const arquivo = e.target.files?.[0]
+        if (!arquivo) return
+
+        const tipoValido =
+            FORMATOS_PERMITIDOS.includes(arquivo.type.toLowerCase()) ||
+            EXTENSOES_PERMITIDAS.test(arquivo.name)
+
+        if (!tipoValido) {
+            setErroFoto("Formato inválido. Selecione uma imagem JPG, JPEG, PNG ou WEBP.")
+            e.target.value = ""
+            return
+        }
+
+        if (arquivo.size > TAMANHO_MAXIMO_BYTES) {
+            setErroFoto(
+                `A imagem (${formatarTamanhoArquivo(arquivo.size)}) ultrapassa o limite máximo de 5 MB.`
+            )
+            e.target.value = ""
+            return
+        }
+
+        setErroFoto(null)
+        setFoto(arquivo)
+    }
+
+    function handleRemoverFoto() {
+        setFoto(null)
+        setErroFoto(null)
+        if (fileInputRef.current) {
+            fileInputRef.current.value = ""
+        }
+    }
+
     const isEncontrado = statusItem === "encontrado"
 
     const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault()
+        if (erroFoto || enviando) return
+
         try {
+            setEnviando(true)
             const formData = new FormData()
 
             formData.append(
@@ -98,6 +150,8 @@ export default function CreateItem() {
             navigate("/")
         } catch (error) {
             console.error(error)
+        } finally {
+            setEnviando(false)
         }
     }
 
@@ -236,12 +290,19 @@ export default function CreateItem() {
                                 Foto:
                             </label>
 
-                            <label
-                                htmlFor="photo"
-                                className="flex min-h-64 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-md bg-neutral-200 p-3 text-center transition hover:bg-neutral-300"
-                            >
-                                {fotoPreview ? (
-                                    <>
+                            <input
+                                ref={fileInputRef}
+                                id="photo"
+                                name="photo"
+                                type="file"
+                                accept="image/jpeg,image/jpg,image/png,image/webp"
+                                className="sr-only"
+                                onChange={handleSelecionarFoto}
+                            />
+
+                            {fotoPreview && foto ? (
+                                <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
+                                    <div className="flex min-h-60 items-center justify-center overflow-hidden rounded-lg bg-white p-2">
                                         <img
                                             src={fotoPreview}
                                             alt={
@@ -249,44 +310,81 @@ export default function CreateItem() {
                                                     ? "Prévia da foto do item encontrado"
                                                     : "Prévia da foto do item perdido"
                                             }
-                                            className="max-h-80 w-full object-contain"
+                                            className="mt-0 max-h-72 w-full rounded-none object-contain"
                                         />
-                                        <span className="text-sm font-medium text-neutral-800">
-                                            Clique para trocar a imagem
-                                        </span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span className="text-3xl text-amber-400">★</span>
-                                        <span className="text-sm text-neutral-800">
-                                            Adicionar imagem
-                                        </span>
-                                    </>
-                                )}
+                                    </div>
 
-                                <input
-                                    id="photo"
-                                    name="photo"
-                                    type="file"
-                                    accept="image/*"
-                                    className="sr-only"
-                                    onChange={(e) => {
-                                        if (e.target.files && e.target.files.length > 0) {
-                                            setFoto(e.target.files[0])
-                                        }
-                                    }}
-                                />
-                            </label>
+                                    <div className="flex items-center justify-between gap-2 text-xs text-neutral-600">
+                                        <span className="truncate font-medium">{foto.name}</span>
+                                        <span className="shrink-0">{formatarTamanhoArquivo(foto.size)}</span>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            className="flex-1 rounded-lg bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
+                                            onClick={() => fileInputRef.current?.click()}
+                                        >
+                                            <RefreshCw className="mr-1.5 size-3.5" />
+                                            Trocar imagem
+                                        </Button>
+
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            className="rounded-lg bg-red-600 font-semibold text-white! hover:bg-red-700"
+                                            style={{ color: "#ffffff" }}
+                                            onClick={handleRemoverFoto}
+                                        >
+                                            <Trash2 className="mr-1.5 size-3.5" />
+                                            Remover
+                                        </Button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <label
+                                    htmlFor="photo"
+                                    className="flex min-h-64 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral-300 bg-neutral-100 p-6 text-center transition hover:border-neutral-400 hover:bg-neutral-200/70"
+                                >
+                                    <ImagePlus className="size-9 text-amber-500" />
+                                    <span className="text-sm font-medium text-neutral-800">
+                                        Clique para selecionar uma imagem
+                                    </span>
+                                    <span className="text-xs text-neutral-500">
+                                        JPG, JPEG, PNG ou WEBP • Máximo 5 MB
+                                    </span>
+                                </label>
+                            )}
+
+                            {erroFoto && (
+                                <div
+                                    role="alert"
+                                    className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs font-medium text-red-700"
+                                >
+                                    <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                                    <span>{erroFoto}</span>
+                                </div>
+                            )}
                         </div>
 
                         <div className="mt-auto flex justify-end gap-3">
                             <Link to="/">
-                                <Button type="button" variant="ghost">
+                                <Button
+                                    type="button"
+                                    className="bg-neutral-200 font-semibold text-neutral-900 hover:bg-neutral-300"
+                                >
                                     Cancelar
                                 </Button>
                             </Link>
 
-                            <Button type="submit">Postar</Button>
+                            <Button
+                                type="submit"
+                                disabled={enviando || Boolean(erroFoto)}
+                                className="bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
+                            >
+                                {enviando ? "Postando..." : "Postar"}
+                            </Button>
                         </div>
                     </div>
                 </form>
