@@ -55,7 +55,7 @@ public class ItemService {
     // METODOS EXTERNOS (FRONTEND)
     // ####################
 
-    @Transactional
+   @Transactional
     public ItemResponseDTO cadastrarNovoItem(String emailUsp, ItemCadastrarNovoDTO dto, MultipartFile imagem, StatusItem status){
 
         if(status == StatusItem.recuperado) {
@@ -65,14 +65,11 @@ public class ItemService {
         // 1. Encontra usuario no BD
         Usuario usr = usuarioService.buscarPorEmailUSP(emailUsp); // Exception ja lancada no service
 
-        String imgURL;
+        String imgURL = "/sem-foto.svg";
         if (imagem != null && !imagem.isEmpty()) {
             imgURL = fileStorageService.salvarArquivo(imagem);
-        } else if (usr.getFoto() != null && !usr.getFoto().isBlank()) {
-            imgURL = usr.getFoto();
-        } else {
-            imgURL = defaultUserPhoto;
         }
+
         Item item = dto.toItem();
 
         item.setStatus(status);

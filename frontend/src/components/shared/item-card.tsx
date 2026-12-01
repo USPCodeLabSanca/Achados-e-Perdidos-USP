@@ -31,7 +31,7 @@ export default function ItemCard({ item }: ItemCardProps) {
             className="block h-full text-inherit no-underline"
         >
             <article
-                className={`flex h-full flex-col overflow-hidden rounded-2xl transition-shadow hover:shadow-md ${isDevolvido ? "opacity-85" : ""
+                className={`flex h-full flex-col overflow-hidden rounded-2xl transition-transform duration-150 hover:-translate-y-0.5 ${isDevolvido ? "opacity-85" : ""
                     }`}
             >
                 {/* Foto do item */}
@@ -74,7 +74,7 @@ export default function ItemCard({ item }: ItemCardProps) {
                     <div className="mt-0 flex flex-col">
                         {/* Nome */}
                         <h3
-                            className="mt-0 leading-snug text-sm md:text-xl line-clamp-2 font-semibold text-black"
+                            className="mt-0 leading-snug text-sm md:text-lg line-clamp-2 font-semibold text-black"
                             title={item.nome}
                         >
                             {item.nome}

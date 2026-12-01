@@ -45,9 +45,12 @@ public class UsuarioService {
         // 2. Instanciar um usuário com as informações do DTO
         Usuario usr = dto.toUsuario();
 
-        // 2.1 Atribui a foto oficial que veio do token do Google
-        // Se por algum motivo o Google não mandar, podemos definir um fallback (opcional)
-        usr.setFoto(fotoDoGoogle != null ? fotoDoGoogle : defaultUserPhoto);
+        // 2.1 Atribui a foto escolhida pelo usuário, "" para sem foto (null), ou fallback do Google
+        if (dto.foto() != null) {
+            usr.setFoto(dto.foto().isBlank() ? null : dto.foto());
+        } else {
+            usr.setFoto(fotoDoGoogle != null ? fotoDoGoogle : defaultUserPhoto);
+        }
 
         // 3. Salva novo user no BD
         usuarioRepository.save(usr);
@@ -114,6 +117,10 @@ public class UsuarioService {
         if (dto.telefone() != null) {
             // Permite apagar o telefone enviando uma string vazia, ou atualizar para um novo
             usr.setTelefone(dto.telefone().isBlank() ? null : dto.telefone());
+        }
+
+        if (dto.foto() != null) {
+            usr.setFoto(dto.foto().isBlank() ? null : dto.foto());
         }
 
         // Salva e devolve o DTO

@@ -44,6 +44,7 @@ public class AuthController {
             GoogleIdToken.Payload payload = idToken.getPayload();
             String email = payload.getEmail();
             String nome = (String) payload.get("name");
+            String picture = (String) payload.get("picture");
 
             if (!email.endsWith("@usp.br")) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied for users outside @usp.br");
@@ -51,14 +52,19 @@ public class AuthController {
 
             // JWT
             Instant now = Instant.now();
-            JwtClaimsSet claims = JwtClaimsSet.builder()
+            JwtClaimsSet.Builder claimsBuilder = JwtClaimsSet.builder()
                     .issuer("usperdi")
                     .issuedAt(now)
                     .expiresAt(now.plusSeconds(36000)) // 10h
                     .subject(payload.getSubject()) // google id
-                    .claim("email", email) 
-                    .claim("name", nome) 
-                    .build();
+                    .claim("email", email)
+                    .claim("name", nome);
+
+            if (picture != null) {
+                claimsBuilder.claim("picture", picture);
+            }
+
+            JwtClaimsSet claims = claimsBuilder.build();
 
             String jwt = jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue(); // Gera o JWT assinado
 
