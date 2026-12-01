@@ -1,6 +1,5 @@
 import AccountButton from "../shared/account-button";
 import SearchBar from "../shared/search-bar";
-import UsperdiLogo from "../shared/usperdi-logo";
 import { useTheme } from "../theme-provider";
 import { Link, useLocation } from "react-router";
 
@@ -19,9 +18,11 @@ export default function Header() {
     return (
         <header className="relative z-50 m-4 rounded-4xl flex items-center justify-between py-3.5 px-8 bg-primary text-primary-foreground drop-shadow-md">
             <div className="flex gap-4 items-center">
-                <Link to="/" className="text-inherit no-underline">
-                    <UsperdiLogo iconSize={24} />
-                </Link>
+                <h1>
+                    <Link to="/" className="text-inherit no-underline">
+                        USPerdi
+                    </Link>
+                </h1>
                 <SearchBar />
             </div>
 

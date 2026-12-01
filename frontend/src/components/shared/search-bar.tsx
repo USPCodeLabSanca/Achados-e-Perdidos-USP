@@ -7,7 +7,7 @@ import {
 
 export default function SearchBar() {
     return (
-        <InputGroup className="bg-secondary rounded-full py-4 px-2 border-none max-w-xs">
+        <InputGroup className="bg-secondary dark:bg-secondary text-secondary-foreground rounded-full py-4 px-2 border-none max-w-xs">
             <InputGroupInput placeholder="Buscar..." />
             <InputGroupAddon>
                 <SearchIcon />

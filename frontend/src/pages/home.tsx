@@ -2,11 +2,24 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router"
 import { CheckCircle2, PackageSearch, Plus, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ItemCard from "@/components/shared/item-card"
 import type { Item, PageResponse } from "@/types/item"
 import api from "@/lib/axios"
 
 type FiltroVitrine = "todos" | "encontrado" | "perdido"
+
+function Star({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 200 200"
+      aria-hidden="true"
+      className={`pointer-events-none select-none ${className}`}
+    >
+      <polygon points="100,2 117.3,46.7 157.6,20.7 145.3,67.1 193.2,69.7 156,100 193.2,130.3 145.3,132.9 157.6,179.3 117.3,153.3 100,198 82.7,153.3 42.4,179.3 54.7,132.9 6.8,130.3 44,100 6.8,69.7 54.7,67.1 42.4,20.7 82.7,46.7" fill="currentColor" />
+    </svg>
+  )
+}
 
 export default function Home() {
   const [achados, setAchados] = useState<Item[]>([])
@@ -58,7 +71,7 @@ export default function Home() {
     if (isLoading) {
       return (
         <div
-          className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
+          className="grid grid-cols-2 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
           aria-label="Carregando itens"
         >
           {Array.from({ length: 6 }, (_, index) => (
@@ -88,7 +101,7 @@ export default function Home() {
     }
 
     return (
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {lista.map((item) => (
           <ItemCard key={item.idItem} item={item} />
         ))}
@@ -97,35 +110,35 @@ export default function Home() {
   }
 
   return (
-    <div className="flex flex-col gap-10">
-      {/* Hero azul */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#1B5EA8] px-6 py-14 text-white shadow-md sm:px-12 sm:py-18">
-        <div className="relative mx-auto flex max-w-2xl flex-col items-center text-center">
-          <h1 className="mt-0 text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            Perdeu ou encontrou algo no campus?
-          </h1>
+    <div className="flex flex-col gap-10 pt-[280px]">
+      {/* Hero */}
+      <section className="absolute top-0 left-0 right-0">
+        <div className="relative flex h-96 flex-col items-center justify-center gap-4 overflow-hidden bg-sky-500 px-4">
+          <Star className="absolute -bottom-14 -left-14 size-36 -rotate-6 text-[#FFB800] sm:-bottom-16 sm:-left-16 sm:size-60 md:size-68" />
+          <Star className="absolute top-10 -right-14 size-36 rotate-12 text-[#4905FF] sm:top-6 sm:-right-20 sm:size-64 md:top-8 md:-right-20 md:size-72" />
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-blue-50/90 sm:text-base">
-            Publique objetos encontrados ou avise sobre itens perdidos para
-            facilitar a devolução rápida entre estudantes e servidores da USP.
-          </p>
+          <div className="relative z-10 flex flex-col items-center justify-center gap-4">
+            <h1 className="text-center text-4xl font-medium text-white sm:text-6xl">
+              Perdeu ou encontrou algo no campus?
+            </h1>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-            <Link
-              to="/cadastro/encontrado"
-              className="inline-flex h-11 min-w-42 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-sm transition-colors hover:bg-primary/90"
-            >
-              <CheckCircle2 className="size-4" />
-              Achei um item
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3.5">
+              <Link
+                to="/cadastro/encontrado"
+                className="inline-flex h-11 min-w-42 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-sm transition-colors hover:bg-primary/90"
+              >
+                <CheckCircle2 className="size-4" />
+                Achei um item
+              </Link>
 
-            <Link
-              to="/cadastro/perdido"
-              className="inline-flex h-11 min-w-42 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-neutral-900 no-underline shadow-sm transition-colors hover:bg-neutral-100"
-            >
-              <Search className="size-4" />
-              Perdi um item
-            </Link>
+              <Link
+                to="/cadastro/perdido"
+                className="inline-flex h-11 min-w-42 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-neutral-900 no-underline shadow-sm transition-colors hover:bg-neutral-100"
+              >
+                <Search className="size-4" />
+                Perdi um item
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -133,49 +146,29 @@ export default function Home() {
       {/* Barra de filtro rápido */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="mt-0 text-xl font-bold text-neutral-900">
-            Publicações ativas
+          <h2 id="itens-recentes-titulo" className="mt-0 font-semibold">
+            Itens recentes
           </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Todos os campi • Itens já devolvidos são ocultados automaticamente
-          </p>
+          <span className="text-sm text-muted-foreground">Todos os campi</span>
         </div>
 
-        <div className="inline-flex rounded-full border border-black/10 bg-white/80 p-1 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => setFiltro("todos")}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              filtro === "todos"
-                ? "bg-neutral-900 text-white"
-                : "text-neutral-600 hover:text-neutral-900"
-            }`}
-          >
-            Todos ({achados.length + perdidos.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFiltro("encontrado")}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              filtro === "encontrado"
-                ? "bg-emerald-600 text-white"
-                : "text-neutral-600 hover:text-neutral-900"
-            }`}
-          >
-            Achados ({achados.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setFiltro("perdido")}
-            className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
-              filtro === "perdido"
-                ? "bg-rose-600 text-white"
-                : "text-neutral-600 hover:text-neutral-900"
-            }`}
-          >
-            Perdidos ({perdidos.length})
-          </button>
-        </div>
+        <Tabs
+          
+          value={filtro}
+          onValueChange={(value) => setFiltro(value as FiltroVitrine)}
+        >
+          <TabsList>
+            <TabsTrigger value="todos">
+              Todos ({achados.length + perdidos.length})
+            </TabsTrigger>
+            <TabsTrigger value="encontrado">
+              Achados ({achados.length})
+            </TabsTrigger>
+            <TabsTrigger value="perdido">
+              Perdidos ({perdidos.length})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
 
       {error ? (
