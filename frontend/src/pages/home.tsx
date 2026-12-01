@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
 import {
   CheckCircle2,
@@ -35,12 +36,7 @@ export default function Home() {
   const [debouncedNome, setDebouncedNome] = useState("")
   const [debouncedLocal, setDebouncedLocal] = useState("")
 
-  const [achados, setAchados] = useState<Item[]>([])
-  const [perdidos, setPerdidos] = useState<Item[]>([])
   const [filtro, setFiltro] = useState<FiltroVitrine>("todos")
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -59,119 +55,61 @@ export default function Home() {
     setFiltro("todos")
   }
 
-  useEffect(() => {
-    const controller = new AbortController()
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["items", "home", { debouncedNome, debouncedLocal }],
+    queryFn: async ({ signal }) => {
+      if (debouncedNome || debouncedLocal) {
+        const endpoint = debouncedNome ? "/v1/items/busca/nome" : "/v1/items"
+        const params = debouncedNome
+          ? { nome: debouncedNome, page: 0, size: 50 }
+          : { local: debouncedLocal, page: 0, size: 50 }
 
-    async function carregarItens() {
-      setIsLoading(true)
-      setError(null)
+        const { data: page } = await api.get<PageResponse<Item>>(endpoint, {
+          signal,
+          params,
+        })
 
-      try {
-        if (debouncedNome) {
-          const response = await api.get<PageResponse<Item>>(
-            "/v1/items/busca/nome",
-            {
-              signal: controller.signal,
-              params: { nome: debouncedNome, page: 0, size: 50 },
-            }
-          )
-
-          let resultados = response.data.content.filter(
-            (item) => item.status !== "recuperado"
-          )
-
-          if (debouncedLocal) {
-            const termoLocal = debouncedLocal.toLowerCase()
-            resultados = resultados.filter((item) =>
-              (item.local ?? "").toLowerCase().includes(termoLocal)
-            )
-          }
-
-          setAchados(
-            resultados.filter((item) => item.status === "encontrado")
-          )
-          setPerdidos(resultados.filter((item) => item.status === "perdido"))
-          return
-        }
-
-        if (debouncedLocal) {
-          const response = await api.get<PageResponse<Item>>("/v1/items", {
-            signal: controller.signal,
-            params: { local: debouncedLocal, page: 0, size: 50 },
-          })
-
-          const resultados = response.data.content.filter(
-            (item) => item.status !== "recuperado"
-          )
-
-          setAchados(
-            resultados.filter((item) => item.status === "encontrado")
-          )
-          setPerdidos(resultados.filter((item) => item.status === "perdido"))
-          return
-        }
-
-        if (filtro === "encontrado") {
-          const resAchados = await api.get<PageResponse<Item>>(
-            "/v1/items/busca/status",
-            {
-              signal: controller.signal,
-              params: { status: "encontrado", page: 0, size: 28 },
-            }
-          )
-          setAchados(resAchados.data.content)
-          setPerdidos([])
-          return
-        }
-
-        if (filtro === "perdido") {
-          const resPerdidos = await api.get<PageResponse<Item>>(
-            "/v1/items/busca/status",
-            {
-              signal: controller.signal,
-              params: { status: "perdido", page: 0, size: 28 },
-            }
-          )
-          setAchados([])
-          setPerdidos(resPerdidos.data.content)
-          return
-        }
-
-        const [resAchados, resPerdidos] = await Promise.all([
-          api.get<PageResponse<Item>>("/v1/items/busca/status", {
-            signal: controller.signal,
-            params: { status: "encontrado", page: 0, size: 14 },
-          }),
-          api.get<PageResponse<Item>>("/v1/items/busca/status", {
-            signal: controller.signal,
-            params: { status: "perdido", page: 0, size: 14 },
-          }),
-        ])
-
-        setAchados(resAchados.data.content)
-        setPerdidos(resPerdidos.data.content)
-      } catch (requestError) {
-        if (controller.signal.aborted) return
-
-        setError(
-          "Não foi possível carregar os itens. Verifique sua conexão e tente novamente."
+        const termoLocal = debouncedLocal.toLowerCase()
+        const resultados = page.content.filter(
+          (item) =>
+            item.status !== "recuperado" &&
+            (!debouncedNome ||
+              !termoLocal ||
+              (item.local ?? "").toLowerCase().includes(termoLocal))
         )
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false)
+
+        return {
+          achados: resultados.filter((item) => item.status === "encontrado"),
+          perdidos: resultados.filter((item) => item.status === "perdido"),
         }
       }
-    }
 
-    void carregarItens()
-    return () => controller.abort()
-  }, [debouncedNome, debouncedLocal, filtro, reloadCount])
+      const [resAchados, resPerdidos] = await Promise.all([
+        api.get<PageResponse<Item>>("/v1/items/busca/status", {
+          signal,
+          params: { status: "encontrado", page: 0, size: 14 },
+        }),
+        api.get<PageResponse<Item>>("/v1/items/busca/status", {
+          signal,
+          params: { status: "perdido", page: 0, size: 14 },
+        }),
+      ])
+
+      return {
+        achados: resAchados.data.content,
+        perdidos: resPerdidos.data.content,
+      }
+    },
+  })
+
+  const achados = data?.achados ?? []
+  const perdidos = data?.perdidos ?? []
 
   const temFiltroAtivo =
     Boolean(buscaNome) || Boolean(buscaLocal) || filtro !== "todos"
 
   const nenhumResultadoGeral =
-    !isLoading && !error && achados.length === 0 && perdidos.length === 0
+    !isLoading && !isError && achados.length === 0 && perdidos.length === 0
 
   function renderGrid(lista: Item[], mensagemVazia: string) {
     if (isLoading) {
@@ -351,13 +289,15 @@ export default function Home() {
         </div>
       </section>
 
-      {error ? (
+      {isError ? (
         <div
           role="alert"
           className="rounded-2xl border border-destructive/30 bg-white p-8 text-center shadow-xs"
         >
-          <p className="mt-0 mb-4 text-sm text-destructive">{error}</p>
-          <Button onClick={() => setReloadCount((count) => count + 1)}>
+          <p className="mt-0 mb-4 text-sm text-destructive">
+            Não foi possível carregar os itens. Verifique sua conexão e tente novamente.
+          </p>
+          <Button onClick={() => void refetch()}>
             Tentar novamente
           </Button>
         </div>

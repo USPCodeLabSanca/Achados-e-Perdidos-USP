@@ -1,4 +1,5 @@
 import React from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowLeft,
   CalendarDays,
@@ -83,84 +84,58 @@ export default function ItemDetails() {
   const { id } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { user } = useAuth()
 
   const stateItem = (location.state as { item?: Item } | null)?.item ?? null
-  const [item, setItem] = React.useState<Item | null>(stateItem)
-  const [loading, setLoading] = React.useState(!stateItem && Boolean(id))
   const [confirmReturnOpen, setConfirmReturnOpen] = React.useState(false)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false)
-  const [submitting, setSubmitting] = React.useState(false)
-  const [deleting, setDeleting] = React.useState(false)
 
-  React.useEffect(() => {
-    if (stateItem) {
-      setItem(stateItem)
-      setLoading(false)
-      return
-    }
+  const { data: item = null, isLoading: loading } = useQuery<Item | null>({
+    queryKey: ["items", "detail", id],
+    enabled: Boolean(id),
+    initialData: stateItem ?? undefined,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.get<Item>(`/v1/items/${id}`, { signal })
+      return data
+    },
+  })
 
-    if (!id) return
-
-    const controller = new AbortController()
-
-    async function buscarItem() {
-      setLoading(true)
-      try {
-        const { data } = await api.get<Item>(`/v1/items/${id}`, {
-          signal: controller.signal,
-        })
-        setItem(data)
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          console.error(err)
-          setItem(null)
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void buscarItem()
-
-    return () => controller.abort()
-  }, [id, stateItem])
-
-  async function confirmarDevolucao() {
-    if (!item) return
-
-    try {
-      setSubmitting(true)
-      const { data } = await api.patch<Item>(`/v1/items/${item.idItem}`, {
+  const returnMutation = useMutation({
+    mutationFn: async (idItem: number) => {
+      const { data } = await api.patch<Item>(`/v1/items/${idItem}`, {
         status: "recuperado",
       })
-      setItem(data)
+      return data
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(["items", "detail", id], data)
+      void queryClient.invalidateQueries({ queryKey: ["items"] })
       setConfirmReturnOpen(false)
-    } catch (err) {
+    },
+    onError: (err) => {
       console.error(err)
       alert("Não foi possível marcar o item como devolvido. Tente novamente.")
-    } finally {
-      setSubmitting(false)
-    }
-  }
+    },
+  })
 
-  async function confirmarExclusao() {
-    if (!item) return
-
-    try {
-      setDeleting(true)
-      await api.delete(`/v1/items/${item.idItem}`)
+  const deleteMutation = useMutation({
+    mutationFn: async (idItem: number) => {
+      await api.delete(`/v1/items/${idItem}`)
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["items"] })
       setConfirmDeleteOpen(false)
       navigate("/", { replace: true })
-    } catch (err) {
+    },
+    onError: (err) => {
       console.error(err)
       alert("Não foi possível excluir o item. Tente novamente.")
-    } finally {
-      setDeleting(false)
-    }
-  }
+    },
+  })
+
+  const submitting = returnMutation.isPending
+  const deleting = deleteMutation.isPending
 
   if (loading) {
     return (
@@ -414,7 +389,7 @@ export default function ItemDetails() {
               type="button"
               className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
               disabled={submitting}
-              onClick={() => void confirmarDevolucao()}
+              onClick={() => returnMutation.mutate(item.idItem)}
             >
               {submitting ? "Salvando..." : "Confirmar devolução"}
             </Button>
@@ -457,7 +432,7 @@ export default function ItemDetails() {
               className="h-10 bg-red-600 px-4 text-sm font-semibold text-white! hover:bg-red-700"
               style={{ color: "#ffffff" }}
               disabled={deleting}
-              onClick={() => void confirmarExclusao()}
+              onClick={() => deleteMutation.mutate(item.idItem)}
             >
               {deleting ? "Excluindo..." : "Confirmar exclusão"}
             </Button>

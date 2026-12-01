@@ -64,7 +64,13 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests((authorize) -> authorize
                     .requestMatchers("/auth/**", "/uploads/**").permitAll()
-                    .requestMatchers(HttpMethod.GET, "/v1/items/recentes", "/v1/items/busca/status").permitAll()
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/v1/items",
+                        "/v1/items/recentes",
+                        "/v1/items/busca/status",
+                        "/v1/items/busca/nome"
+                    ).permitAll()
                     .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

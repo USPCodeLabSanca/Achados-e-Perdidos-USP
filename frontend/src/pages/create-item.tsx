@@ -1,4 +1,5 @@
 import React from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { AlertCircle, ImagePlus, RefreshCw, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -51,6 +52,7 @@ function parseStatus(raw: string | null | undefined): ItemReportStatus {
 
 export default function CreateItem() {
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
     const { status: routeStatus } = useParams()
     const [searchParams] = useSearchParams()
     const fileInputRef = React.useRef<HTMLInputElement | null>(null)
@@ -65,7 +67,6 @@ export default function CreateItem() {
     const [fotoPreview, setFotoPreview] = React.useState<string | null>(null)
     const [erroFoto, setErroFoto] = React.useState<string | null>(null)
     const [tipo, setTipo] = React.useState<string | null>(null)
-    const [enviando, setEnviando] = React.useState(false)
 
     React.useEffect(() => {
         setStatusItem(parseStatus(searchParams.get("status") ?? routeStatus))
@@ -119,12 +120,8 @@ export default function CreateItem() {
 
     const isEncontrado = statusItem === "encontrado"
 
-    const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-        e.preventDefault()
-        if (erroFoto || enviando) return
-
-        try {
-            setEnviando(true)
+    const createMutation = useMutation({
+        mutationFn: async () => {
             const formData = new FormData()
 
             formData.append(
@@ -147,12 +144,21 @@ export default function CreateItem() {
 
             const endpoint = isEncontrado ? "/v1/items/found" : "/v1/items/lost"
             await api.post(endpoint, formData)
+        },
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["items"] })
             navigate("/")
-        } catch (error) {
+        },
+        onError: (error) => {
             console.error(error)
-        } finally {
-            setEnviando(false)
-        }
+        },
+    })
+
+    const enviando = createMutation.isPending
+
+    const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        if (!erroFoto && !enviando) createMutation.mutate()
     }
 
     return (

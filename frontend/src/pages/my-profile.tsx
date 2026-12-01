@@ -1,4 +1,5 @@
 import React from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router"
 import {
     CalendarDays,
@@ -27,136 +28,95 @@ import type { Item, PageResponse } from "@/types/item"
 import { campi } from "@/lib/utils"
 
 export default function MyProfile() {
+    const queryClient = useQueryClient()
     const { user, loading: loadingUser, refreshUser } = useAuth()
 
-    const [items, setItems] = React.useState<Item[]>([])
-    const [loadingItems, setLoadingItems] = React.useState(true)
-    const [error, setError] = React.useState<string | null>(null)
-    const [deletingId, setDeletingId] = React.useState<number | null>(null)
-    const [returningId, setReturningId] = React.useState<number | null>(null)
     const [itemParaConfirmar, setItemParaConfirmar] =
         React.useState<Item | null>(null)
     const [itemParaExcluir, setItemParaExcluir] =
         React.useState<Item | null>(null)
     const [avatarModalOpen, setAvatarModalOpen] = React.useState(false)
     const [selectedFoto, setSelectedFoto] = React.useState<string | null>(null)
-    const [savingAvatar, setSavingAvatar] = React.useState(false)
 
     const token = localStorage.getItem("jwt")
     const googleFoto = token
         ? (jwtDecode<{ picture?: string }>(token).picture ?? null)
         : null
 
-    React.useEffect(() => {
-        if (!user) {
-            setLoadingItems(false)
-            return
-        }
+    const userItemsKey = ["items", "user", user?.emailUsp] as const
 
-        const controller = new AbortController()
-
-        async function carregarItens() {
-            setLoadingItems(true)
-            setError(null)
-
-            try {
-                const response = await api.get<PageResponse<Item>>(
-                    "/v1/items/busca/usuario",
-                    {
-                        params: {
-                            email: user!.emailUsp,
-                            page: 0,
-                            size: 50,
-                        },
-                        signal: controller.signal,
-                    }
-                )
-
-                setItems(response.data.content)
-            } catch (err) {
-                if (controller.signal.aborted) return
-
-                console.error(err)
-                setError("Não foi possível carregar seus item.")
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoadingItems(false)
+    const {
+        data: items = [],
+        isLoading: loadingItems,
+        isError: hasError,
+    } = useQuery({
+        queryKey: userItemsKey,
+        enabled: Boolean(user),
+        queryFn: async ({ signal }) => {
+            const response = await api.get<PageResponse<Item>>(
+                "/v1/items/busca/usuario",
+                {
+                    params: {
+                        email: user!.emailUsp,
+                        page: 0,
+                        size: 50,
+                    },
+                    signal,
                 }
-            }
-        }
-
-        void carregarItens()
-
-        return () => controller.abort()
-    }, [user])
-
-    async function confirmarDevolucao() {
-        if (!itemParaConfirmar) return
-
-        try {
-            setReturningId(itemParaConfirmar.idItem)
-
-            const { data } = await api.patch<Item>(
-                `/v1/items/${itemParaConfirmar.idItem}`,
-                { status: "recuperado" }
             )
+            return response.data.content
+        },
+    })
 
-            setItems((itensAtuais) =>
-                itensAtuais.map((i) => (i.idItem === data.idItem ? data : i))
-            )
+    const error = hasError ? "Não foi possível carregar seus itens." : null
+
+    const returnMutation = useMutation({
+        mutationFn: (idItem: number) =>
+            api.patch<Item>(`/v1/items/${idItem}`, { status: "recuperado" }),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["items"] })
             setItemParaConfirmar(null)
-        } catch (err) {
+        },
+        onError: (err) => {
             console.error(err)
             alert(
                 "Não foi possível marcar o item como devolvido. Tente novamente."
             )
-        } finally {
-            setReturningId(null)
-        }
-    }
+        },
+    })
 
-    async function confirmarExclusao() {
-        if (!itemParaExcluir) return
-
-        try {
-            setDeletingId(itemParaExcluir.idItem)
-
-            await api.delete(`/v1/items/${itemParaExcluir.idItem}`)
-
-            setItems((itensAtuais) =>
-                itensAtuais.filter((i) => i.idItem !== itemParaExcluir.idItem)
-            )
+    const deleteMutation = useMutation({
+        mutationFn: (idItem: number) => api.delete(`/v1/items/${idItem}`),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ["items"] })
             setItemParaExcluir(null)
-        } catch (err) {
+        },
+        onError: (err) => {
             console.error(err)
             alert("Não foi possível excluir o item. Tente novamente.")
-        } finally {
-            setDeletingId(null)
-        }
-    }
+        },
+    })
+
+    const avatarMutation = useMutation({
+        mutationFn: (foto: string) => api.patch("/v1/usuarios", { foto }),
+        onSuccess: async () => {
+            await refreshUser()
+            void queryClient.invalidateQueries({ queryKey: ["items"] })
+            setAvatarModalOpen(false)
+        },
+        onError: (err) => {
+            console.error(err)
+            alert("Não foi possível atualizar sua foto de perfil. Tente novamente.")
+        },
+    })
+
+    const returningId = returnMutation.isPending ? returnMutation.variables : null
+    const deletingId = deleteMutation.isPending ? deleteMutation.variables : null
+    const savingAvatar = avatarMutation.isPending
 
     function abrirModalAvatar() {
         setSelectedFoto(user?.foto ?? "")
         setAvatarModalOpen(true)
-    }
-
-    async function salvarAvatar() {
-        if (!user || selectedFoto === null || selectedFoto === (user.foto ?? "")) {
-            setAvatarModalOpen(false)
-            return
-        }
-
-        try {
-            setSavingAvatar(true)
-            await api.patch("/v1/usuarios", { foto: selectedFoto })
-            await refreshUser()
-            setAvatarModalOpen(false)
-        } catch (err) {
-            console.error(err)
-            alert("Não foi possível atualizar sua foto de perfil. Tente novamente.")
-        } finally {
-            setSavingAvatar(false)
-        }
     }
 
     if (loadingUser) {
@@ -395,7 +355,10 @@ export default function MyProfile() {
                             type="button"
                             className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                             disabled={returningId !== null}
-                            onClick={() => void confirmarDevolucao()}
+                            onClick={() =>
+                                itemParaConfirmar &&
+                                returnMutation.mutate(itemParaConfirmar.idItem)
+                            }
                         >
                             {returningId !== null
                                 ? "Salvando..."
@@ -441,7 +404,10 @@ export default function MyProfile() {
                             className="h-10 bg-red-600 px-4 text-sm font-semibold text-white! hover:bg-red-700"
                             style={{ color: "#ffffff" }}
                             disabled={deletingId !== null}
-                            onClick={() => void confirmarExclusao()}
+                            onClick={() =>
+                                itemParaExcluir &&
+                                deleteMutation.mutate(itemParaExcluir.idItem)
+                            }
                         >
                             {deletingId !== null
                                 ? "Excluindo..."
@@ -491,7 +457,16 @@ export default function MyProfile() {
                             type="button"
                             className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
                             disabled={savingAvatar}
-                            onClick={() => void salvarAvatar()}
+                            onClick={() => {
+                                if (
+                                    selectedFoto !== null &&
+                                    selectedFoto !== (user.foto ?? "")
+                                ) {
+                                    avatarMutation.mutate(selectedFoto)
+                                } else {
+                                    setAvatarModalOpen(false)
+                                }
+                            }}
                         >
                             {savingAvatar ? "Salvando..." : "Salvar"}
                         </Button>
