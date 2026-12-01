@@ -67,6 +67,14 @@ export default function CreateItem() {
     const [fotoPreview, setFotoPreview] = React.useState<string | null>(null)
     const [erroFoto, setErroFoto] = React.useState<string | null>(null)
     const [tipo, setTipo] = React.useState<string | null>(null)
+    const [errors, setErrors] = React.useState<{
+        nome?: string
+        local?: string
+        data?: string
+        tipo?: string
+    }>({})
+
+    const today = new Date().toISOString().split("T")[0]
 
     React.useEffect(() => {
         setStatusItem(parseStatus(searchParams.get("status") ?? routeStatus))
@@ -158,7 +166,30 @@ export default function CreateItem() {
 
     const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault()
-        if (!erroFoto && !enviando) createMutation.mutate()
+        const nextErrors: typeof errors = {}
+
+        if (!nome.trim()) {
+            nextErrors.nome = "Informe o nome do item."
+        } else if (nome.trim().length > 100) {
+            nextErrors.nome = "O nome deve ter no máximo 100 caracteres."
+        }
+
+        if (local.trim().length > 150) {
+            nextErrors.local = "O local deve ter no máximo 150 caracteres."
+        }
+
+        if (data && data > today) {
+            nextErrors.data = "A data da ocorrência não pode estar no futuro."
+        }
+
+        if (!tipo) {
+            nextErrors.tipo = "Selecione a categoria do item."
+        }
+
+        setErrors(nextErrors)
+        if (Object.keys(nextErrors).length === 0 && !erroFoto && !enviando) {
+            createMutation.mutate()
+        }
     }
 
     return (
@@ -215,8 +246,15 @@ export default function CreateItem() {
                                 name="item"
                                 placeholder="Nome do item"
                                 value={nome}
-                                onChange={(e) => setNome(e.target.value)}
+                                aria-invalid={Boolean(errors.nome)}
+                                onChange={(e) => {
+                                    setNome(e.target.value)
+                                    if (errors.nome) setErrors((prev) => ({ ...prev, nome: undefined }))
+                                }}
                             />
+                            {errors.nome && (
+                                <p className="mt-0 text-xs text-destructive">{errors.nome}</p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
@@ -230,8 +268,15 @@ export default function CreateItem() {
                                 name="location"
                                 placeholder="Local"
                                 value={local}
-                                onChange={(e) => setLocal(e.target.value)}
+                                aria-invalid={Boolean(errors.local)}
+                                onChange={(e) => {
+                                    setLocal(e.target.value)
+                                    if (errors.local) setErrors((prev) => ({ ...prev, local: undefined }))
+                                }}
                             />
+                            {errors.local && (
+                                <p className="mt-0 text-xs text-destructive">{errors.local}</p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
@@ -244,9 +289,17 @@ export default function CreateItem() {
                                 id="date"
                                 name="date"
                                 type="date"
+                                max={today}
                                 value={data}
-                                onChange={(e) => setData(e.target.value)}
+                                aria-invalid={Boolean(errors.data)}
+                                onChange={(e) => {
+                                    setData(e.target.value)
+                                    if (errors.data) setErrors((prev) => ({ ...prev, data: undefined }))
+                                }}
                             />
+                            {errors.data && (
+                                <p className="mt-0 text-xs text-destructive">{errors.data}</p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
@@ -256,10 +309,16 @@ export default function CreateItem() {
                             <Select
                                 id="tipo-1"
                                 items={tipos}
-                                onValueChange={setTipo}
+                                onValueChange={(val) => {
+                                    setTipo(val)
+                                    if (errors.tipo) setErrors((prev) => ({ ...prev, tipo: undefined }))
+                                }}
                                 value={tipo}
                             >
-                                <SelectTrigger className="w-full max-w-48">
+                                <SelectTrigger
+                                    className="w-full max-w-48"
+                                    aria-invalid={Boolean(errors.tipo)}
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -272,6 +331,9 @@ export default function CreateItem() {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+                            {errors.tipo && (
+                                <p className="mt-0 text-xs text-destructive">{errors.tipo}</p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
