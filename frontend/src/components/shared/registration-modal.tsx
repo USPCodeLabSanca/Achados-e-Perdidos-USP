@@ -23,6 +23,7 @@ import {
     SelectValue,
 } from "@/components/ui/select"
 import { PhoneInput } from "@/components/shared/phone-input"
+import AvatarPicker, { generateInitialAvatarPng } from "@/components/shared/avatar-picker"
 import api from "@/lib/axios"
 import { useAuth } from "@/contexts/auth-context"
 import React from "react"
@@ -42,13 +43,16 @@ export default function RegistrationModal({ open }: { open: boolean }) {
     const { refreshUser } = useAuth();
 
     const token = localStorage.getItem("jwt");
-    const infos = token ? jwtDecode<{ name?: string, email?: string }>(token) : { name: "", email: "" };
-    const { name, email } = infos;
+    const infos = token ? jwtDecode<{ name?: string, email?: string, picture?: string }>(token) : { name: "", email: "", picture: undefined };
+    const { name, email, picture } = infos;
 
     const [nome, setNome] = React.useState(name);
     const [emailUsp, setEmailUsp] = React.useState(email);
     const [campus, setCampus] = React.useState<string | null>(null);
     const [telefone, setTelefone] = React.useState("");
+    const [foto, setFoto] = React.useState<string | null>(
+        () => picture ?? (name ? generateInitialAvatarPng(name) : null)
+    );
 
     const onSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -58,6 +62,7 @@ export default function RegistrationModal({ open }: { open: boolean }) {
                 emailUsp,
                 campus,
                 telefone: telefone || null,
+                foto,
             });
             await refreshUser();
         } catch (error) {
@@ -67,12 +72,21 @@ export default function RegistrationModal({ open }: { open: boolean }) {
     return (
         <Dialog modal={true} open={open}>
             <DialogTrigger render={<Button variant="outline">Open Dialog</Button>} />
-            <DialogContent className="sm:max-w-sm">
-                <form onSubmit={onSubmit}>
+            <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
+                <form onSubmit={onSubmit} className="flex flex-col gap-4">
                     <DialogHeader>
                         <DialogTitle>Criar perfil</DialogTitle>
                     </DialogHeader>
                     <FieldGroup>
+                        <Field>
+                            <Label>Foto de perfil</Label>
+                            <AvatarPicker
+                                selectedFoto={foto}
+                                onChange={setFoto}
+                                googleFoto={picture}
+                                userName={nome || email || "U"}
+                            />
+                        </Field>
                         <Field>
                             <Label htmlFor="name-1">Nome</Label>
                             <Input id="name-1" name="name" value={nome} onChange={(e) => setNome(e.target.value)} defaultValue={name} disabled={!!name} />

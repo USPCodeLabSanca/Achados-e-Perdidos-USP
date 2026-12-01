@@ -2,8 +2,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router"
 import MainLayout from "./layouts/main-layout"
 import Home from "./pages/home"
 import Login from "./pages/login"
-import FoundItem from "./pages/found-item"
-import LostItem from "./pages/lost-item"
+import CreateItem from "./pages/create-item"
 import ItemDetails from "./pages/item-details"
 import MyProfile from "./pages/my-profile"
 import { useAuth } from "@/contexts/auth-context"
@@ -40,8 +39,8 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route element={<RequireAuth />}>
-            <Route path="/cadastro/encontrado" element={<FoundItem />} />
-            <Route path="/cadastro/perdido" element={<LostItem />} />
+            <Route path="/cadastro" element={<CreateItem />} />
+            <Route path="/cadastro/:status" element={<CreateItem />} />
           </Route>
           <Route path="/item/:id" element={<ItemDetails />} />
           <Route path="/perfil" element={<MyProfile />} />

@@ -124,7 +124,7 @@ export default function Home() {
 
             <div className="flex flex-wrap items-center justify-center gap-3.5">
               <Link
-                to="/cadastro/encontrado"
+                to="/cadastro?status=encontrado"
                 className="inline-flex h-11 min-w-42 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground no-underline shadow-sm transition-colors hover:bg-primary/90"
               >
                 <CheckCircle2 className="size-4" />
@@ -132,7 +132,7 @@ export default function Home() {
               </Link>
 
               <Link
-                to="/cadastro/perdido"
+                to="/cadastro?status=perdido"
                 className="inline-flex h-11 min-w-42 items-center justify-center gap-2 rounded-xl bg-white px-6 text-sm font-semibold text-neutral-900 no-underline shadow-sm transition-colors hover:bg-neutral-100"
               >
                 <Search className="size-4" />
@@ -190,14 +190,14 @@ export default function Home() {
                   <span className="inline-block size-2.5 rounded-full bg-emerald-500" />
                   <h3
                     id="itens-achados-titulo"
-                    className="mt-0 text-lg font-semibold text-neutral-900"
+                    className="mt-0 text-lg font-semibold text-foreground"
                   >
                     Itens Achados ({achados.length})
                   </h3>
                 </div>
 
                 <Link
-                  to="/cadastro/encontrado"
+                  to="/cadastro?status=encontrado"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 no-underline hover:underline"
                 >
                   <Plus className="size-3.5" />
@@ -219,14 +219,14 @@ export default function Home() {
                   <span className="inline-block size-2.5 rounded-full bg-rose-500" />
                   <h3
                     id="itens-perdidos-titulo"
-                    className="mt-0 text-lg font-semibold text-neutral-900"
+                    className="mt-0 text-lg font-semibold text-foreground"
                   >
                     Itens Perdidos ({perdidos.length})
                   </h3>
                 </div>
 
                 <Link
-                  to="/cadastro/perdido"
+                  to="/cadastro?status=perdido"
                   className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 no-underline hover:underline"
                 >
                   <Plus className="size-3.5" />

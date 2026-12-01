@@ -2,6 +2,7 @@ import React from "react"
 import { Link } from "react-router"
 import {
     CalendarDays,
+    Camera,
     CheckCircle2,
     Mail,
     MapPin,
@@ -17,14 +18,16 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
+import { jwtDecode } from "jwt-decode"
 import { useAuth } from "@/contexts/auth-context"
+import AvatarPicker from "@/components/shared/avatar-picker"
 import ItemCard from "@/components/shared/item-card"
 import api from "@/lib/axios"
 import type { Item, PageResponse } from "@/types/item"
 import { campi } from "@/lib/utils"
 
 export default function MyProfile() {
-    const { user, loading: loadingUser } = useAuth()
+    const { user, loading: loadingUser, refreshUser } = useAuth()
 
     const [items, setItems] = React.useState<Item[]>([])
     const [loadingItems, setLoadingItems] = React.useState(true)
@@ -35,6 +38,14 @@ export default function MyProfile() {
         React.useState<Item | null>(null)
     const [itemParaExcluir, setItemParaExcluir] =
         React.useState<Item | null>(null)
+    const [avatarModalOpen, setAvatarModalOpen] = React.useState(false)
+    const [selectedFoto, setSelectedFoto] = React.useState<string | null>(null)
+    const [savingAvatar, setSavingAvatar] = React.useState(false)
+
+    const token = localStorage.getItem("jwt")
+    const googleFoto = token
+        ? (jwtDecode<{ picture?: string }>(token).picture ?? null)
+        : null
 
     React.useEffect(() => {
         if (!user) {
@@ -66,7 +77,7 @@ export default function MyProfile() {
                 if (controller.signal.aborted) return
 
                 console.error(err)
-                setError("Não foi possível carregar seus anúncios.")
+                setError("Não foi possível carregar seus item.")
             } finally {
                 if (!controller.signal.aborted) {
                     setLoadingItems(false)
@@ -118,9 +129,33 @@ export default function MyProfile() {
             setItemParaExcluir(null)
         } catch (err) {
             console.error(err)
-            alert("Não foi possível excluir o anúncio. Tente novamente.")
+            alert("Não foi possível excluir o item. Tente novamente.")
         } finally {
             setDeletingId(null)
+        }
+    }
+
+    function abrirModalAvatar() {
+        setSelectedFoto(user?.foto ?? "")
+        setAvatarModalOpen(true)
+    }
+
+    async function salvarAvatar() {
+        if (!user || selectedFoto === null || selectedFoto === (user.foto ?? "")) {
+            setAvatarModalOpen(false)
+            return
+        }
+
+        try {
+            setSavingAvatar(true)
+            await api.patch("/v1/usuarios", { foto: selectedFoto })
+            await refreshUser()
+            setAvatarModalOpen(false)
+        } catch (err) {
+            console.error(err)
+            alert("Não foi possível atualizar sua foto de perfil. Tente novamente.")
+        } finally {
+            setSavingAvatar(false)
         }
     }
 
@@ -135,7 +170,7 @@ export default function MyProfile() {
                     Você não está conectado
                 </h2>
                 <p className="text-muted-foreground">
-                    Entre na sua conta para acessar seus anúncios.
+                    Entre na sua conta para acessar seus itens.
                 </p>
                 <Link to="/login">
                     <Button>Entrar</Button>
@@ -158,7 +193,7 @@ export default function MyProfile() {
         if (loadingItems) {
             return (
                 <p className="text-sm text-muted-foreground">
-                    Carregando anúncios...
+                    Carregando itens...
                 </p>
             )
         }
@@ -219,7 +254,7 @@ export default function MyProfile() {
                                     <Trash2 className="mr-1.5 size-3.5" />
                                     {deletingId === item.idItem
                                         ? "Excluindo..."
-                                        : "Excluir anúncio"}
+                                        : "Excluir item"}
                                 </Button>
                             </div>
                         </div>
@@ -233,50 +268,62 @@ export default function MyProfile() {
         <div className="flex flex-1 flex-col gap-10 bg-[#FFF0D8] px-4 py-8 md:px-8">
             {/* Informações do usuário */}
             <section className="mx-auto w-full max-w-6xl">
-                <div className="flex flex-col gap-5 rounded-2xl bg-linear-to-r from-[#FFDD87] to-[#FFCA46] p-6 shadow-sm sm:flex-row sm:items-center">
-                    {user.foto ? (
-                        <img
-                            src={user.foto}
-                            alt={`Foto de ${user.nome}`}
-                            className="size-24 shrink-0 rounded-full border-4 border-white object-cover"
-                        />
-                    ) : (
-                        <div className="flex size-24 shrink-0 items-center justify-center rounded-full bg-white">
-                            <span className="text-3xl font-semibold text-neutral-500">
-                                {user.nome.charAt(0).toUpperCase()}
+                <div className="flex flex-col gap-5 rounded-2xl bg-linear-to-r from-[#FFDD87] to-[#FFCA46] p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                        <button
+                            type="button"
+                            onClick={abrirModalAvatar}
+                            title="Alterar foto de perfil"
+                            className="group relative size-24 shrink-0 cursor-pointer rounded-full"
+                        >
+                            {user.foto ? (
+                                <img
+                                    src={user.foto}
+                                    alt={`Foto de ${user.nome}`}
+                                    className="mt-0 size-24 rounded-full border-4 border-white object-cover"
+                                />
+                            ) : (
+                                <div className="flex size-24 items-center justify-center rounded-full border-4 border-white bg-white">
+                                    <span className="text-3xl font-semibold text-neutral-500">
+                                        {user.nome.charAt(0).toUpperCase()}
+                                    </span>
+                                </div>
+                            )}
+                            <span className="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full border-2 border-white bg-neutral-900 text-white shadow-xs transition-transform group-hover:scale-105">
+                                <Camera className="size-4" />
                             </span>
-                        </div>
-                    )}
+                        </button>
 
-                    <div className="flex flex-col gap-1.5">
-                        <h1 className="mt-0 text-2xl font-bold text-neutral-900">
-                            {user.nome}
-                        </h1>
+                        <div className="flex flex-col gap-1.5">
+                            <h1 className="mt-0 text-2xl font-bold text-neutral-900">
+                                {user.nome}
+                            </h1>
 
-                        <div className="flex items-center gap-2 text-sm text-neutral-700">
-                            <Mail className="size-4 shrink-0" />
-                            <span>{user.emailUsp}</span>
-                        </div>
+                            <div className="flex items-center gap-2 text-sm text-neutral-700">
+                                <Mail className="size-4 shrink-0" />
+                                <span>{user.emailUsp}</span>
+                            </div>
 
-                        <div className="flex items-center gap-2 text-sm text-neutral-700">
-                            <MapPin className="size-4 shrink-0" />
-                            <span>{campi[user.campus] || user.campus}</span>
-                        </div>
+                            <div className="flex items-center gap-2 text-sm text-neutral-700">
+                                <MapPin className="size-4 shrink-0" />
+                                <span>{campi[user.campus] || user.campus}</span>
+                            </div>
 
-                        <div className="flex items-center gap-2 text-sm text-neutral-700">
-                            <CalendarDays className="size-4 shrink-0" />
-                            <span>
-                                Membro desde{" "}
-                                {new Date(
-                                    user.dataRegistro
-                                ).toLocaleDateString("pt-BR")}
-                            </span>
+                            <div className="flex items-center gap-2 text-sm text-neutral-700">
+                                <CalendarDays className="size-4 shrink-0" />
+                                <span>
+                                    Membro desde{" "}
+                                    {new Date(
+                                        user.dataRegistro
+                                    ).toLocaleDateString("pt-BR")}
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* Anúncios encontrados */}
+            {/* Itens encontrados */}
             <section className="mx-auto w-full max-w-6xl">
                 <h2 className="mt-0 mb-5 text-xl font-semibold text-neutral-900">
                     Itens encontrados ({itensEncontrados.length})
@@ -288,7 +335,7 @@ export default function MyProfile() {
                 )}
             </section>
 
-            {/* Anúncios perdidos */}
+            {/* Itens perdidos */}
             <section className="mx-auto w-full max-w-6xl">
                 <h2 className="mt-0 mb-5 text-xl font-semibold text-neutral-900">
                     Itens perdidos ({itensPerdidos.length})
@@ -300,7 +347,7 @@ export default function MyProfile() {
                 )}
             </section>
 
-            {/* Anúncios devolvidos */}
+            {/* Itens devolvidos */}
             <section className="mx-auto w-full max-w-6xl pb-4">
                 <h2 className="mt-0 mb-5 text-xl font-semibold text-neutral-900">
                     Itens devolvidos ({itensDevolvidos.length})
@@ -370,10 +417,10 @@ export default function MyProfile() {
             >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Excluir anúncio?</DialogTitle>
+                        <DialogTitle>Excluir item?</DialogTitle>
                         <DialogDescription>
                             Tem certeza de que deseja excluir permanentemente o
-                            anúncio <strong>"{itemParaExcluir?.nome}"</strong>?
+                            item <strong>"{itemParaExcluir?.nome}"</strong>?
                             Esta ação não pode ser desfeita.
                         </DialogDescription>
                     </DialogHeader>
@@ -399,6 +446,54 @@ export default function MyProfile() {
                             {deletingId !== null
                                 ? "Excluindo..."
                                 : "Confirmar exclusão"}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal de alteração de avatar */}
+            <Dialog
+                modal={true}
+                open={avatarModalOpen}
+                onOpenChange={(open) => {
+                    if (!open && !savingAvatar) {
+                        setAvatarModalOpen(false)
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>Escolher foto de perfil</DialogTitle>
+                        <DialogDescription>
+                            Escolha a sua foto do Google, um dos avatares ou
+                            retire a foto.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <AvatarPicker
+                        selectedFoto={selectedFoto}
+                        onChange={setSelectedFoto}
+                        googleFoto={googleFoto}
+                        userName={user.nome}
+                    />
+
+                    <DialogFooter className="gap-2 sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-10 px-4 text-sm font-semibold"
+                            disabled={savingAvatar}
+                            onClick={() => setAvatarModalOpen(false)}
+                        >
+                            Cancelar
+                        </Button>
+                        <Button
+                            type="button"
+                            className="h-10 bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+                            disabled={savingAvatar}
+                            onClick={() => void salvarAvatar()}
+                        >
+                            {savingAvatar ? "Salvando..." : "Salvar"}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

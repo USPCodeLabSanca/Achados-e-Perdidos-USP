@@ -125,7 +125,7 @@ export default function ItemDetails() {
       navigate("/", { replace: true })
     } catch (err) {
       console.error(err)
-      alert("Não foi possível excluir o anúncio. Tente novamente.")
+      alert("Não foi possível excluir o item. Tente novamente.")
     } finally {
       setDeleting(false)
     }
@@ -265,7 +265,7 @@ export default function ItemDetails() {
                     onClick={() => setConfirmDeleteOpen(true)}
                   >
                     <Trash2 className="mr-2 size-4" />
-                    Excluir anúncio
+                    Excluir item
                   </Button>
                 </div>
               )}
@@ -373,9 +373,9 @@ export default function ItemDetails() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Excluir anúncio?</DialogTitle>
+            <DialogTitle>Excluir item?</DialogTitle>
             <DialogDescription>
-              Tem certeza de que deseja excluir permanentemente o anúncio{" "}
+              Tem certeza de que deseja excluir permanentemente o item{" "}
               <strong>"{item.nome}"</strong>? Esta ação não pode ser desfeita.
             </DialogDescription>
           </DialogHeader>

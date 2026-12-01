@@ -22,11 +22,15 @@ public record UsuarioCompletarCadastroDTO(
 
         // Telefone é opcional, então não leva anotação de validação
         @Size(max=20, message = "O tamanho maximo de telefone é 20 caracteres")
-        String telefone
+        String telefone,
 
-        // Sobre a foto: o Google, na criacao, ja envia uma foto por padrao. Entao, na criacao nao é preciso receber no DTO
-
+        // Opcional: URL/caminho do avatar escolhido, "" para sem foto, ou null para usar a foto do Google
+        String foto
         ) {
+
+        public UsuarioCompletarCadastroDTO(String nome, String emailUsp, Campus campus, String telefone) {
+                this(nome, emailUsp, campus, telefone, null);
+        }
 
         public Usuario toUsuario() {
                 Usuario usr = new Usuario();
