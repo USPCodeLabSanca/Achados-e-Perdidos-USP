@@ -13,30 +13,68 @@ O **Achados & Perdidos USP** centraliza essas informações em um só lugar, per
 
 <!-- Essa seção pode ser usada para detalhar de forma mais técnica os processos empregados no projeto. -->
 ## ⚙️ Tecnologias Utilizadas
-Lorem ipsum dolor sit amet, consectetur adipiscing elit: 
-- **Frontend:** [React](https://reactjs.org/) + [Tailwind CSS](https://tailwindcss.com/)
-- **Backend:** [Java](https://www.java.com/) (JDK 17+) / [Spring Boot 3](https://spring.io/projects/spring-boot)
-- **Gerenciador de Dependências:** [Maven](https://maven.apache.org/)
-- **Banco de Dados:** [PostgreSQL](https://www.postgresql.org/)
-
-Pellentesque luctus laoreet blandit. Fusce massa est, fermentum sit amet aliquet ut, viverra ut neque. Suspendisse in justo et nunc lacinia vehicula. Aliquam condimentum eros sit amet nulla auctor, non vestibulum dui volutpat. Donec vestibulum placerat consectetur. Quisque imperdiet faucibus lacus, ut fringilla neque bibendum vitae.
+- **Frontend:** [React](https://react.dev/) + [Vite](https://vite.dev/) + [Tailwind CSS](https://tailwindcss.com/) + [shadcn/ui](https://ui.shadcn.com/) + [TanStack Query](https://tanstack.com/query)
+- **Backend:** [Java 25](https://www.java.com/) / [Spring Boot](https://spring.io/projects/spring-boot) + [Flyway](https://flywaydb.org/) + [Maven](https://maven.apache.org/)
+- **Banco de Dados:** [PostgreSQL](https://www.postgresql.org/) + [Docker](https://www.docker.com/)
 
 <!-- Descreva em detalhes como fazer o projeto rodar localmente, incluindo as depedências que devem ser instaladas. -->
 <!-- É interessante utilizar blocos de código nessa seção para mostrar os comandos que devem ser executados. -->
 ## 📝 Como Rodar
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque vel ullamcorper nisi. Pellentesque luctus laoreet blandit. Fusce massa est, fermentum sit amet aliquet ut, viverra ut neque:
-```javascript
-let lorem = "ipsum"
-let dolor = "sit amet"
+
+### Pré-requisitos
+- [Docker](https://www.docker.com/) (e Docker Compose)
+- [Node.js](https://nodejs.org/) (v20+)
+- [Java 25](https://adoptium.net/) (opcional, apenas se quiser rodar o backend fora do Docker)
+
+### 1. Configurar variáveis de ambiente
+Copie os arquivos de exemplo e preencha o `GOOGLE_CLIENT_ID` / `VITE_GOOGLE_CLIENT_ID`:
+
+```bash
+cp .env.example .env
+cp frontend/.env.example frontend/.env
 ```
-Quisque imperdiet faucibus lacus, ut fringilla neque bibendum vitae.
+
+### 2. Subir o banco e o backend
+Com Docker Compose (sobe o PostgreSQL e a API na porta `8080`):
+
+```bash
+docker compose up -d
+```
+
+*(Opcional) Se preferir rodar apenas o banco no Docker e iniciar o backend pelo Maven:*
+
+```bash
+docker compose up -d postgres
+cd backend
+./mvnw spring-boot:run   # no Windows: .\mvnw.cmd spring-boot:run
+```
+
+### 3. Rodar o frontend
+Em outro terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Depois, acesse:
+- **Frontend:** http://localhost:5173
+- **API:** http://localhost:8080
 
 <!-- Descreva o processo de contribuir para o projeto: issues, pull requests, etc... -->
 <!-- Para projetos maiores, é interessante ter linkado aqui um documento de contribuição com ainda mais detalhes. -->
-<!--
 ## 🤝 Como Contribuir
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque vel ullamcorper nisi. Pellentesque luctus laoreet blandit. Fusce massa est, fermentum sit amet aliquet ut, viverra ut neque.
--->
+
+1. **Issues:** Encontrou um bug ou tem uma sugestão? Abra uma issue usando os templates do repositório (relatório de bug ou solicitação de feature).
+2. **Branch:** Crie uma branch a partir da `main` seguindo um padrão descritivo:
+   ```bash
+   git checkout -b feat/nome-da-feature
+   # ou
+   git checkout -b fix/nome-do-ajuste
+   ```
+3. **Commits:** Faça commits claros e objetivos descrevendo o que foi alterado.
+4. **Pull Request:** Abra um Pull Request para a branch `main` explicando suas mudanças e como testá-las (e, se houver alterações visuais no frontend, inclua prints).
 
 <!-- Imagens do projeto rodando ou de gráficos que expliquem seu funcionamento podem ser anexados aqui. -->
 <!-- As imagens podem estar hospedadas no próprio projeto. -->
