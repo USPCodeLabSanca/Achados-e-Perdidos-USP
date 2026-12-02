@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from "react-router"
 import MainLayout from "@/components/layout/main-layout"
 import Home from "./pages/home"
 import Login from "./pages/login"
+import SearchPage from "./pages/search"
 import CreateItem from "./pages/create-item"
 import ItemDetails from "./pages/item-details"
 import MyProfile from "./pages/my-profile"
@@ -39,6 +40,7 @@ export default function App() {
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/busca" element={<SearchPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/cadastro" element={<CreateItem />} />
             <Route path="/cadastro/:status" element={<CreateItem />} />

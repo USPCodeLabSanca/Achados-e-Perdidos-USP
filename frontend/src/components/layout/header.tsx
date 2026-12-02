@@ -49,7 +49,11 @@ export default function Header() {
                     >
                         <ArrowLeft className="size-5" />
                     </Button>
-                    <SearchBar className="max-w-none flex-1" autoFocus />
+                    <SearchBar
+                        className="max-w-none flex-1"
+                        autoFocus
+                        onSearch={() => setSearchOpen(false)}
+                    />
                 </div>
             ) : (
                 <>
