@@ -1,5 +1,6 @@
 package com.usp.USPerdi.repository;
 
+import com.usp.USPerdi.model.Campus;
 import com.usp.USPerdi.model.Item;
 import com.usp.USPerdi.model.StatusItem;
 import com.usp.USPerdi.model.Usuario;
@@ -12,6 +13,10 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     // Busca aproximada (LIKE %nome%) ignorando maiúsculas e minúsculas.
     // Busca quantidade X de acordo com o solicitado pelo front
     Page<Item> findByNomeContainingIgnoreCase(String nome, Pageable pageable);
+
+    Page<Item> findByNomeContainingIgnoreCaseAndCampus(String nome, Campus campus, Pageable pageable);
+
+    Page<Item> findByCampusAndStatusNotOrderByDataRegistroDesc(Campus campus, StatusItem status, Pageable pageable);
 
     // Busca todos itens registrados por um usuario especifico
     Page<Item> findByUsuario(Usuario usuario, Pageable pageable);

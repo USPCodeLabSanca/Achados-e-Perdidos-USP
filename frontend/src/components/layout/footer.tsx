@@ -8,7 +8,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="bg-primary px-6 py-8">
+    <footer className="bg-primary self-stretch px-6 py-8">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 sm:flex-row">
         <a href="/" className="text-2xl font-bold text-primary-foreground">
           USPerdi

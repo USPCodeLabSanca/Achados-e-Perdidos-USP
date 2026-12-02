@@ -1,8 +1,10 @@
+import axios from 'axios';
 import { GoogleLogin } from '@react-oauth/google';
 import { useNavigate } from 'react-router';
 import api from '../lib/axios';
 import { useAuth } from '@/contexts/auth-context';
 import { useTheme } from '@/components/theme-provider';
+import { toast } from '@/components/ui/toast';
 
 export default function Login() {
     const { refreshUser } = useAuth();
@@ -17,9 +19,22 @@ export default function Login() {
 
             localStorage.setItem('jwt', response.data);
             await refreshUser();
+            toast.add({
+                title: "Login realizado!",
+                description: "Bem-vindo ao USPerdi.",
+                type: "success",
+            });
             navigate("/");
         } catch (e) {
             console.error(e);
+            const isForbidden = axios.isAxiosError(e) && e.response?.status === 403;
+            toast.add({
+                title: "Erro ao entrar",
+                description: isForbidden
+                    ? "Acesso permitido apenas para e-mails @usp.br."
+                    : "Não foi possível concluir o login. Tente novamente.",
+                type: "error",
+            });
         }
     };
 
@@ -72,7 +87,14 @@ export default function Login() {
                     <div className="flex w-full justify-center py-2">
                         <GoogleLogin
                             onSuccess={handleLogin}
-                            onError={() => console.error('Login failed')}
+                            onError={() => {
+                                console.error('Login failed');
+                                toast.add({
+                                    title: "Erro no login com Google",
+                                    description: "Não foi possível conectar com sua conta Google.",
+                                    type: "error",
+                                });
+                            }}
                             useOneTap
                         />
                     </div>

@@ -1,5 +1,6 @@
 package com.usp.USPerdi.dto;
 
+import com.usp.USPerdi.model.Campus;
 import com.usp.USPerdi.model.Item;
 import com.usp.USPerdi.model.StatusItem;
 import java.time.LocalDate;
@@ -9,6 +10,7 @@ public record ItemResponseDTO(
         String nome,
         String foto,
         String local,
+        Campus campus,
         StatusItem status,
         String descricao,
         String tipo,
@@ -27,6 +29,7 @@ public record ItemResponseDTO(
                 item.getNome(),
                 item.getFoto(),
                 item.getLocal(),
+                item.getCampus(),
                 item.getStatus(),
                 item.getDescricao(),
                 item.getTipo(),

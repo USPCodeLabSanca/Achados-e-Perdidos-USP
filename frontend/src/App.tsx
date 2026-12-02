@@ -1,12 +1,14 @@
 import { Navigate, Outlet, Route, Routes } from "react-router"
-import MainLayout from "./layouts/main-layout"
+import MainLayout from "@/components/layout/main-layout"
 import Home from "./pages/home"
 import Login from "./pages/login"
+import SearchPage from "./pages/search"
 import CreateItem from "./pages/create-item"
 import ItemDetails from "./pages/item-details"
 import MyProfile from "./pages/my-profile"
 import { useAuth } from "@/contexts/auth-context"
 import RegistrationModal from "@/components/shared/registration-modal"
+import { Toaster } from "@/components/ui/toast"
 import dayjs from 'dayjs';
 import 'dayjs/locale/pt-br';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -33,11 +35,12 @@ export default function App() {
   const { userNotFound, loading } = useAuth()
   console.log(userNotFound, loading)
   return (
-    <>
+    <Toaster>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/busca" element={<SearchPage />} />
           <Route element={<RequireAuth />}>
             <Route path="/cadastro" element={<CreateItem />} />
             <Route path="/cadastro/:status" element={<CreateItem />} />
@@ -49,6 +52,6 @@ export default function App() {
       {!loading && userNotFound &&
         <RegistrationModal open={true} />
       }
-    </>
+    </Toaster>
   )
 }

@@ -1,4 +1,5 @@
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "cn"
 import {
     Popover,
     PopoverContent,
@@ -9,12 +10,16 @@ import {
 } from "@/components/ui/popover"
 import { useAuth } from "@/contexts/auth-context";
 import { useNavigate } from "react-router";
-import {campi} from "@/lib/utils";
+import { campi } from "@/lib/utils";
 import { Link } from "react-router"
 
 export default function AccountButton() {
     const navigate = useNavigate();
-    const { user } = useAuth();
+    const { user, refreshUser } = useAuth();
+    const onLogout = () => {
+        localStorage.removeItem("jwt");
+        refreshUser();
+    }
     return (
         user ? (
             <Popover>
@@ -36,11 +41,19 @@ export default function AccountButton() {
                             {user.emailUsp} - {campi[user.campus]}
                         </PopoverDescription>
                     </PopoverHeader>
-
-                    <Link to="/perfil" className="mt-3 block rounded-md px-3 py-2 text-sm font-medium no-underline hover:bg-muted">
-                        Meu perfil
-                    </Link>
+                    <div>
+                        <Link
+                            to="/perfil"
+                            className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start no-underline")}
+                        >
+                            Meu perfil
+                        </Link>
+                        <Button onClick={onLogout} variant={"ghost"} className="w-full justify-start no-underline">
+                            Sair
+                        </Button>
+                    </div>
                 </PopoverContent>
+
             </Popover>
 
         ) :

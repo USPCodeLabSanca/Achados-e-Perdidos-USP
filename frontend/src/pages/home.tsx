@@ -1,22 +1,30 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router"
 import {
   CheckCircle2,
-  MapPin,
   PackageSearch,
   Plus,
-  RotateCcw,
   Search,
-  X,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ItemCard from "@/components/shared/item-card"
 import type { Item, PageResponse } from "@/types/item"
+import { cn } from "@/lib/utils"
 import api from "@/lib/axios"
 
 type FiltroVitrine = "todos" | "encontrado" | "perdido"
+
+const CAMPI_FILTROS = [
+  { value: "piracicaba", label: "Piracicaba", icon: "/campi/piracicaba.svg" },
+  { value: "lorena", label: "Lorena", icon: "/campi/lorena.svg" },
+  { value: "bauru", label: "Bauru", icon: "/campi/bauru.svg" },
+  { value: "sp_butanta", label: "São Paulo", icon: "/campi/sao_paulo.svg" },
+  { value: "pirassununga", label: "Pirassununga", icon: "/campi/pirassununga.svg" },
+  { value: "sao_carlos", label: "São Carlos", icon: "/campi/sao_carlos.svg" },
+  { value: "ribeirao_preto", label: "Ribeirão Preto", icon: "/campi/ribeirao_preto.svg" },
+] as const
 
 function Star({ className }: { className: string }) {
   return (
@@ -31,59 +39,11 @@ function Star({ className }: { className: string }) {
 }
 
 export default function Home() {
-  const [buscaNome, setBuscaNome] = useState("")
-  const [buscaLocal, setBuscaLocal] = useState("")
-  const [debouncedNome, setDebouncedNome] = useState("")
-  const [debouncedLocal, setDebouncedLocal] = useState("")
-
   const [filtro, setFiltro] = useState<FiltroVitrine>("todos")
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedNome(buscaNome.trim())
-      setDebouncedLocal(buscaLocal.trim())
-    }, 300)
-
-    return () => window.clearTimeout(timer)
-  }, [buscaNome, buscaLocal])
-
-  function limparFiltros() {
-    setBuscaNome("")
-    setBuscaLocal("")
-    setDebouncedNome("")
-    setDebouncedLocal("")
-    setFiltro("todos")
-  }
-
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["items", "home", { debouncedNome, debouncedLocal }],
+    queryKey: ["items", "home"],
     queryFn: async ({ signal }) => {
-      if (debouncedNome || debouncedLocal) {
-        const endpoint = debouncedNome ? "/v1/items/busca/nome" : "/v1/items"
-        const params = debouncedNome
-          ? { nome: debouncedNome, page: 0, size: 50 }
-          : { local: debouncedLocal, page: 0, size: 50 }
-
-        const { data: page } = await api.get<PageResponse<Item>>(endpoint, {
-          signal,
-          params,
-        })
-
-        const termoLocal = debouncedLocal.toLowerCase()
-        const resultados = page.content.filter(
-          (item) =>
-            item.status !== "recuperado" &&
-            (!debouncedNome ||
-              !termoLocal ||
-              (item.local ?? "").toLowerCase().includes(termoLocal))
-        )
-
-        return {
-          achados: resultados.filter((item) => item.status === "encontrado"),
-          perdidos: resultados.filter((item) => item.status === "perdido"),
-        }
-      }
-
       const [resAchados, resPerdidos] = await Promise.all([
         api.get<PageResponse<Item>>("/v1/items/busca/status", {
           signal,
@@ -104,12 +64,6 @@ export default function Home() {
 
   const achados = data?.achados ?? []
   const perdidos = data?.perdidos ?? []
-
-  const temFiltroAtivo =
-    Boolean(buscaNome) || Boolean(buscaLocal) || filtro !== "todos"
-
-  const nenhumResultadoGeral =
-    !isLoading && !isError && achados.length === 0 && perdidos.length === 0
 
   function renderGrid(lista: Item[], mensagemVazia: string) {
     if (isLoading) {
@@ -163,7 +117,7 @@ export default function Home() {
 
           <div className="relative z-10 flex flex-col items-center justify-center gap-4">
             <h1 className="text-center text-4xl font-medium text-white sm:text-6xl">
-              Achados e Perdidos
+              Perdeu ou encontrou algo no campus?
             </h1>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5">
@@ -187,137 +141,69 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Painel unificado de busca e filtros */}
+      {/* Botões de filtro por campus */}
       <section
-        aria-label="Busca e filtros da listagem"
-        className="flex w-full flex-col gap-4 rounded-2xl border border-black/5 bg-white/85 p-4 shadow-2xs dark:bg-card sm:p-5"
+        aria-label="Filtrar por campus"
+        className="mx-auto mt-6 flex flex-wrap justify-center w-full max-w-[1500px] gap-8"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 id="itens-recentes-titulo" className="mt-0 font-semibold">
-              Itens recentes
-            </h2>
-            <span className="text-sm text-muted-foreground">Todos os campi</span>
-          </div>
-
-          <Tabs
-            value={filtro}
-            onValueChange={(value) => setFiltro(value as FiltroVitrine)}
-          >
-            <TabsList>
-              <TabsTrigger value="todos">
-                Todos ({achados.length + perdidos.length})
-              </TabsTrigger>
-              <TabsTrigger value="encontrado">
-                Achados ({achados.length})
-              </TabsTrigger>
-              <TabsTrigger value="perdido">
-                Perdidos ({perdidos.length})
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.5fr_1fr_auto]">
-          {/* Busca por nome */}
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={buscaNome}
-              onChange={(e) => setBuscaNome(e.target.value)}
-              placeholder="Buscar item pelo nome (ex.: garrafa, carregador, chave)..."
-              aria-label="Buscar item pelo nome"
-              className="h-10 w-full rounded-xl border border-black/10 bg-white pr-9 pl-10 text-sm text-neutral-900 outline-none transition-colors placeholder:text-muted-foreground focus:border-[#1B5EA8]"
-            />
-            {buscaNome && (
-              <button
-                type="button"
-                onClick={() => setBuscaNome("")}
-                aria-label="Limpar busca por nome"
-                className="absolute right-3 cursor-pointer text-muted-foreground hover:text-neutral-900"
-              >
-                <X className="size-4" />
-              </button>
+        {CAMPI_FILTROS.map((campus) => (
+          <Link
+            key={campus.value}
+            to={`/busca?campus=${campus.value}`}
+            className={cn(
+              buttonVariants({ variant: "default" }),
+              "w-42 flex h-auto flex-col items-center justify-center gap-2 rounded-2xl px-3 py-3.5 no-underline transition-all hover:-translate-y-0.5 hover:shadow-sm"
             )}
-          </div>
-
-          {/* Filtro por local */}
-          <div className="relative flex items-center">
-            <MapPin className="pointer-events-none absolute left-3.5 size-4 text-muted-foreground" />
-            <input
-              type="text"
-              list="locais-sugeridos"
-              value={buscaLocal}
-              onChange={(e) => setBuscaLocal(e.target.value)}
-              placeholder="Filtrar por local (ex.: ICMC, Bandejão)..."
-              aria-label="Filtrar por local"
-              className="h-10 w-full rounded-xl border border-black/10 bg-white pr-9 pl-10 text-sm text-neutral-900 outline-none transition-colors placeholder:text-muted-foreground focus:border-[#1B5EA8]"
-            />
-            <datalist id="locais-sugeridos">
-              <option value="ICMC" />
-              <option value="EESC" />
-              <option value="Bandejão" />
-              <option value="Biblioteca" />
-              <option value="IFSC" />
-              <option value="IQSC" />
-              <option value="Poli" />
-              <option value="FEA" />
-            </datalist>
-            {buscaLocal && (
-              <button
-                type="button"
-                onClick={() => setBuscaLocal("")}
-                aria-label="Limpar filtro por local"
-                className="absolute right-3 cursor-pointer text-muted-foreground hover:text-neutral-900"
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-
-          {/* Botão fixo de limpar filtros */}
-          <Button
-            type="button"
-            disabled={!temFiltroAtivo}
-            onClick={limparFiltros}
-            className="h-10 rounded-xl bg-neutral-200 px-4 text-sm font-semibold text-neutral-900 hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RotateCcw className="mr-1.5 size-4" />
-            Limpar filtros
-          </Button>
-        </div>
+            <img
+              src={campus.icon}
+              alt=""
+              className="mt-0 h-11 w-auto object-contain rounded-none"
+            />
+            <span className="text-center text-xs font-medium">
+              {campus.label}
+            </span>
+          </Link>
+        ))}
       </section>
+
+      {/* Cabeçalho e filtro por status */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="itens-recentes-titulo" className="mt-0 font-semibold">
+            Itens recentes
+          </h2>
+          <span className="text-sm text-muted-foreground">Todos os campi</span>
+        </div>
+
+        <Tabs
+          value={filtro}
+          onValueChange={(value) => setFiltro(value as FiltroVitrine)}
+        >
+          <TabsList>
+            <TabsTrigger value="todos">
+              Todos ({achados.length + perdidos.length})
+            </TabsTrigger>
+            <TabsTrigger value="encontrado">
+              Achados ({achados.length})
+            </TabsTrigger>
+            <TabsTrigger value="perdido">
+              Perdidos ({perdidos.length})
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
 
       {isError ? (
         <div
           role="alert"
-          className="rounded-2xl border border-destructive/30 bg-white p-8 text-center shadow-xs"
+          className="rounded-2xl border border-destructive/30 bg-card p-8 text-center shadow-xs"
         >
           <p className="mt-0 mb-4 text-sm text-destructive">
             Não foi possível carregar os itens. Verifique sua conexão e tente novamente.
           </p>
           <Button onClick={() => void refetch()}>
             Tentar novamente
-          </Button>
-        </div>
-      ) : nenhumResultadoGeral ? (
-        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white/70 p-12 text-center">
-          <PackageSearch className="mx-auto mb-3 size-10 text-muted-foreground" />
-          <h3 className="mt-0 text-lg font-semibold text-neutral-900">
-            Nenhum item encontrado
-          </h3>
-          <p className="mt-1 mb-5 text-sm text-muted-foreground">
-            Não encontramos publicações para os filtros selecionados. Tente outro
-            termo ou limpe os filtros ativos.
-          </p>
-          <Button
-            type="button"
-            disabled={!temFiltroAtivo}
-            onClick={limparFiltros}
-            className="rounded-xl bg-primary font-semibold text-primary-foreground hover:bg-primary/90"
-          >
-            Limpar filtros
           </Button>
         </div>
       ) : (

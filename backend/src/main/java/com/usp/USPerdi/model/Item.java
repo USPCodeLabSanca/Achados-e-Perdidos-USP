@@ -29,6 +29,11 @@ public class Item {
 
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "campus")
+    private Campus campus;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name="status", nullable = false)
     private StatusItem status;
 
@@ -98,6 +103,14 @@ public class Item {
 
     public void setLocal(String local) {
         this.local = local;
+    }
+
+    public Campus getCampus() {
+        return campus;
+    }
+
+    public void setCampus(Campus campus) {
+        this.campus = campus;
     }
 
     public StatusItem getStatus() {

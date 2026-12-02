@@ -2,9 +2,23 @@ import React from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 import { AlertCircle, ImagePlus, RefreshCw, Trash2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "cn"
+import {
+    Field,
+    FieldError,
+    FieldGroup,
+    FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+    InputGroup,
+    InputGroupAddon,
+    InputGroupInput,
+} from "@/components/ui/input-group"
+import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "@/components/ui/toast"
 import {
     Select,
     SelectContent,
@@ -13,6 +27,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
+import { useAuth } from "@/contexts/auth-context"
+import { selectCampi } from "@/lib/utils"
 import api from "@/lib/axios"
 
 type ItemReportStatus = "encontrado" | "perdido"
@@ -53,6 +69,7 @@ function parseStatus(raw: string | null | undefined): ItemReportStatus {
 export default function CreateItem() {
     const navigate = useNavigate()
     const queryClient = useQueryClient()
+    const { user } = useAuth()
     const { status: routeStatus } = useParams()
     const [searchParams] = useSearchParams()
     const fileInputRef = React.useRef<HTMLInputElement | null>(null)
@@ -61,16 +78,31 @@ export default function CreateItem() {
     const [statusItem, setStatusItem] = React.useState<ItemReportStatus>(initialStatus)
     const [nome, setNome] = React.useState("")
     const [local, setLocal] = React.useState("")
+    const [campus, setCampus] = React.useState<string | null>(user?.campus ?? null)
     const [data, setData] = React.useState("")
     const [descricao, setDescricao] = React.useState("")
     const [foto, setFoto] = React.useState<File | null>(null)
     const [fotoPreview, setFotoPreview] = React.useState<string | null>(null)
     const [erroFoto, setErroFoto] = React.useState<string | null>(null)
     const [tipo, setTipo] = React.useState<string | null>(null)
+    const [errors, setErrors] = React.useState<{
+        nome?: string
+        local?: string
+        data?: string
+        tipo?: string
+    }>({})
+
+    const today = new Date().toISOString().split("T")[0]
 
     React.useEffect(() => {
         setStatusItem(parseStatus(searchParams.get("status") ?? routeStatus))
     }, [routeStatus, searchParams])
+
+    React.useEffect(() => {
+        if (user?.campus) {
+            setCampus((prev) => prev ?? user.campus)
+        }
+    }, [user?.campus])
 
     React.useEffect(() => {
         if (!foto) {
@@ -132,6 +164,7 @@ export default function CreateItem() {
                             nome,
                             tipo,
                             local,
+                            campus,
                             descricao,
                             dataOcorrencia: data || null,
                         }),
@@ -147,10 +180,22 @@ export default function CreateItem() {
         },
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ["items"] })
+            toast.add({
+                title: isEncontrado
+                    ? "Item encontrado publicado!"
+                    : "Item perdido publicado!",
+                description: "Sua publicação já está disponível na página inicial.",
+                type: "success",
+            })
             navigate("/")
         },
         onError: (error) => {
             console.error(error)
+            toast.add({
+                title: "Erro ao publicar item",
+                description: "Não foi possível salvar a publicação. Tente novamente.",
+                type: "error",
+            })
         },
     })
 
@@ -158,7 +203,30 @@ export default function CreateItem() {
 
     const onSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault()
-        if (!erroFoto && !enviando) createMutation.mutate()
+        const nextErrors: typeof errors = {}
+
+        if (!nome.trim()) {
+            nextErrors.nome = "Informe o nome do item."
+        } else if (nome.trim().length > 100) {
+            nextErrors.nome = "O nome deve ter no máximo 100 caracteres."
+        }
+
+        if (local.trim().length > 150) {
+            nextErrors.local = "O local deve ter no máximo 150 caracteres."
+        }
+
+        if (data && data > today) {
+            nextErrors.data = "A data da ocorrência não pode estar no futuro."
+        }
+
+        if (!tipo) {
+            nextErrors.tipo = "Selecione a categoria do item."
+        }
+
+        setErrors(nextErrors)
+        if (Object.keys(nextErrors).length === 0 && !erroFoto && !enviando) {
+            createMutation.mutate()
+        }
     }
 
     return (
@@ -176,11 +244,9 @@ export default function CreateItem() {
                     className="grid gap-10 rounded-md bg-card p-6 md:grid-cols-2 md:p-10"
                 >
                     {/* Campos de texto */}
-                    <div className="flex flex-col gap-6">
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="status-item" className="text-sm">
-                                Situação:
-                            </label>
+                    <FieldGroup>
+                        <Field>
+                            <FieldLabel htmlFor="status-item">Situação:</FieldLabel>
                             <Select
                                 id="status-item"
                                 items={statusOptions}
@@ -204,62 +270,104 @@ export default function CreateItem() {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Field>
 
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="item" className="text-sm">
-                                Item:
-                            </label>
+                        <Field data-invalid={Boolean(errors.nome)}>
+                            <FieldLabel htmlFor="item">Item:</FieldLabel>
                             <Input
                                 id="item"
                                 name="item"
                                 placeholder="Nome do item"
                                 value={nome}
-                                onChange={(e) => setNome(e.target.value)}
+                                aria-invalid={Boolean(errors.nome)}
+                                onChange={(e) => {
+                                    setNome(e.target.value)
+                                    if (errors.nome) setErrors((prev) => ({ ...prev, nome: undefined }))
+                                }}
                             />
-                        </div>
+                            {errors.nome && <FieldError>{errors.nome}</FieldError>}
+                        </Field>
 
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="location" className="text-sm">
+                        <Field data-invalid={Boolean(errors.local)}>
+                            <FieldLabel htmlFor="location">
                                 {isEncontrado
                                     ? "Local onde encontrou:"
                                     : "Último local onde foi visto:"}
-                            </label>
-                            <Input
-                                id="location"
-                                name="location"
-                                placeholder="Local"
-                                value={local}
-                                onChange={(e) => setLocal(e.target.value)}
-                            />
-                        </div>
+                            </FieldLabel>
+                            <InputGroup>
+                                <InputGroupAddon align="inline-start" className="gap-0">
+                                    <Select
+                                        id="campus-1"
+                                        items={selectCampi}
+                                        onValueChange={setCampus}
+                                        value={campus}
+                                    >
+                                        <SelectTrigger className="h-6 border-0 bg-transparent! text-xs focus-visible:ring-0">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {selectCampi.map((c) => (
+                                                    <SelectItem key={c.value} value={c.value}>
+                                                        {c.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+                                    <Separator orientation="vertical" />
+                                </InputGroupAddon>
+                                <InputGroupInput
+                                    id="location"
+                                    name="location"
+                                    placeholder="Local"
+                                    value={local}
+                                    aria-invalid={Boolean(errors.local)}
+                                    onChange={(e) => {
+                                        setLocal(e.target.value)
+                                        if (errors.local) setErrors((prev) => ({ ...prev, local: undefined }))
+                                    }}
+                                />
+                            </InputGroup>
+                            {errors.local && <FieldError>{errors.local}</FieldError>}
+                        </Field>
 
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="date" className="text-sm">
+                        <Field data-invalid={Boolean(errors.data)}>
+                            <FieldLabel htmlFor="date">
                                 {isEncontrado
                                     ? "Data em que encontrou:"
                                     : "Data em que perdeu:"}
-                            </label>
+                            </FieldLabel>
                             <Input
                                 id="date"
                                 name="date"
                                 type="date"
+                                max={today}
                                 value={data}
-                                onChange={(e) => setData(e.target.value)}
+                                aria-invalid={Boolean(errors.data)}
+                                onChange={(e) => {
+                                    setData(e.target.value)
+                                    if (errors.data) setErrors((prev) => ({ ...prev, data: undefined }))
+                                }}
                             />
-                        </div>
+                            {errors.data && <FieldError>{errors.data}</FieldError>}
+                        </Field>
 
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="tipo-1" className="text-sm">
-                                Categoria:
-                            </label>
+                        <Field data-invalid={Boolean(errors.tipo)}>
+                            <FieldLabel htmlFor="tipo-1">Categoria:</FieldLabel>
                             <Select
                                 id="tipo-1"
                                 items={tipos}
-                                onValueChange={setTipo}
+                                onValueChange={(val) => {
+                                    setTipo(val)
+                                    if (errors.tipo) setErrors((prev) => ({ ...prev, tipo: undefined }))
+                                }}
                                 value={tipo}
                             >
-                                <SelectTrigger className="w-full max-w-48">
+                                <SelectTrigger
+                                    className="w-full max-w-48"
+                                    aria-invalid={Boolean(errors.tipo)}
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -272,12 +380,11 @@ export default function CreateItem() {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        </div>
+                            {errors.tipo && <FieldError>{errors.tipo}</FieldError>}
+                        </Field>
 
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="description" className="text-sm">
-                                Descrição:
-                            </label>
+                        <Field>
+                            <FieldLabel htmlFor="description">Descrição:</FieldLabel>
                             <Textarea
                                 id="description"
                                 name="description"
@@ -286,15 +393,13 @@ export default function CreateItem() {
                                 placeholder="Descreva o item..."
                                 className="min-h-32 resize-y"
                             />
-                        </div>
-                    </div>
+                        </Field>
+                    </FieldGroup>
 
                     {/* Foto e botões */}
                     <div className="flex flex-col gap-6">
-                        <div className="flex flex-col gap-2">
-                            <label htmlFor="photo" className="text-sm">
-                                Foto:
-                            </label>
+                        <Field>
+                            <FieldLabel htmlFor="photo">Foto:</FieldLabel>
 
                             <input
                                 ref={fileInputRef}
@@ -372,16 +477,17 @@ export default function CreateItem() {
                                     <span>{erroFoto}</span>
                                 </div>
                             )}
-                        </div>
+                        </Field>
 
                         <div className="mt-auto flex justify-end gap-3">
-                            <Link to="/">
-                                <Button
-                                    type="button"
-                                    className="bg-neutral-200 font-semibold text-neutral-900 hover:bg-neutral-300"
-                                >
-                                    Cancelar
-                                </Button>
+                            <Link
+                                to="/"
+                                className={cn(
+                                    buttonVariants(),
+                                    "bg-neutral-200 font-semibold text-neutral-900 no-underline hover:bg-neutral-300"
+                                )}
+                            >
+                                Cancelar
                             </Link>
 
                             <Button

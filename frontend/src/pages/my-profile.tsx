@@ -10,7 +10,8 @@ import {
     PackageSearch,
     Trash2,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "cn"
 import {
     Dialog,
     DialogContent,
@@ -132,8 +133,8 @@ export default function MyProfile() {
                 <p className="text-muted-foreground">
                     Entre na sua conta para acessar seus itens.
                 </p>
-                <Link to="/login">
-                    <Button>Entrar</Button>
+                <Link to="/login" className={cn(buttonVariants(), "no-underline")}>
+                    Entrar
                 </Link>
             </div>
         )

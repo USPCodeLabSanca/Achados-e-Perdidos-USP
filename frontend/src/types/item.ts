@@ -5,6 +5,7 @@ export type Item = {
   nome: string
   foto: string | null
   local: string | null
+  campus: string | null
   status: ItemStatus
   descricao: string | null
   tipo: string

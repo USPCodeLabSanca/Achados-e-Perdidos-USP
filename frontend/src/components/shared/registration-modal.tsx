@@ -27,17 +27,7 @@ import AvatarPicker, { generateInitialAvatarPng } from "@/components/shared/avat
 import api from "@/lib/axios"
 import { useAuth } from "@/contexts/auth-context"
 import React from "react"
-
-const campi = [
-    { label: "Selecione seu campus", value: null },
-    { label: "São Paulo", value: "sp_butanta" },
-    { label: "Piracicaba", value: "piracicaba" },
-    { label: "São Carlos", value: "sao_carlos" },
-    { label: "Pirassununga", value: "pirassununga" },
-    { label: "Lorena", value: "lorena" },
-    { label: "Ribeirão Preto", value: "ribeirao_preto" },
-    { label: "Bauru", value: "bauru" },
-]
+import { selectCampi } from "@/lib/utils"
 
 export default function RegistrationModal({ open }: { open: boolean }) {
     const { refreshUser } = useAuth();
@@ -101,13 +91,13 @@ export default function RegistrationModal({ open }: { open: boolean }) {
                         </Field>
                         <Field>
                             <Label htmlFor="campus-1">Campus</Label>
-                            <Select id="campus-1" items={campi} onValueChange={setCampus} value={campus}>
+                            <Select id="campus-1" items={selectCampi} onValueChange={setCampus} value={campus}>
                                 <SelectTrigger className="w-full max-w-48">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectGroup>
-                                        {campi.map((campus) => (
+                                        {selectCampi.map((campus) => (
                                             <SelectItem key={campus.value} value={campus.value}>
                                                 {campus.label}
                                             </SelectItem>
