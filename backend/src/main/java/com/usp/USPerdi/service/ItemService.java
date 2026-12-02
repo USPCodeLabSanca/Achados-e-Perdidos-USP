@@ -12,6 +12,7 @@ import com.usp.USPerdi.dto.ItemResponseDTO;
 import com.usp.USPerdi.exception.AcessoNegadoException;
 import com.usp.USPerdi.exception.RecursoNaoEncontradoException;
 import com.usp.USPerdi.exception.RegraDeNegocioException;
+import com.usp.USPerdi.model.Campus;
 import com.usp.USPerdi.model.Item;
 import com.usp.USPerdi.model.StatusItem;
 import com.usp.USPerdi.model.Usuario;
@@ -75,6 +76,9 @@ public class ItemService {
         item.setStatus(status);
         item.setUsuario(usr);
         item.setFoto(imgURL);
+        if (item.getCampus() == null) {
+            item.setCampus(usr.getCampus());
+        }
 
         itemRepository.save(item);
 
@@ -83,8 +87,19 @@ public class ItemService {
 
     // READ
 
+    public Page<ItemResponseDTO> buscaTodosPorNome(String nome, Campus campus, Pageable pageable){
+        Page<Item> page = campus != null
+                ? itemRepository.findByNomeContainingIgnoreCaseAndCampus(nome, campus, pageable)
+                : itemRepository.findByNomeContainingIgnoreCase(nome, pageable);
+        return page.map(ItemResponseDTO::fromItem);
+    }
+
     public Page<ItemResponseDTO> buscaTodosPorNome(String nome, Pageable pageable){
-        return itemRepository.findByNomeContainingIgnoreCase(nome, pageable)
+        return buscaTodosPorNome(nome, null, pageable);
+    }
+
+    public Page<ItemResponseDTO> buscarPorCampus(Campus campus, Pageable pageable){
+        return itemRepository.findByCampusAndStatusNotOrderByDataRegistroDesc(campus, StatusItem.recuperado, pageable)
                 .map(ItemResponseDTO::fromItem);
     }
 
@@ -146,6 +161,10 @@ public class ItemService {
 
         if (dto.dataOcorrencia() != null) {
             item.setDataOcorrencia(dto.dataOcorrencia());
+        }
+
+        if (dto.campus() != null) {
+            item.setCampus(dto.campus());
         }
 
         // Salvamento é automático, por conta da anotação

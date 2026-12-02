@@ -3,6 +3,7 @@ package com.usp.USPerdi.controller;
 import com.usp.USPerdi.dto.ItemCadastrarNovoDTO;
 import com.usp.USPerdi.dto.ItemExistenteAtualizarDTO;
 import com.usp.USPerdi.dto.ItemResponseDTO;
+import com.usp.USPerdi.model.Campus;
 import com.usp.USPerdi.model.StatusItem;
 import com.usp.USPerdi.service.ItemService;
 import jakarta.validation.Valid;
@@ -84,10 +85,11 @@ public class ItemController {
     @GetMapping("/busca/nome")
     public ResponseEntity<Page<ItemResponseDTO>> buscaPorNome(
             @RequestParam("nome") String nome,
+            @RequestParam(value = "campus", required = false) Campus campus,
             Pageable pageable
     ) {
         return ResponseEntity.ok().body(
-                itemService.buscaTodosPorNome(nome, pageable)
+                itemService.buscaTodosPorNome(nome, campus, pageable)
         );
     }
 
@@ -114,10 +116,14 @@ public class ItemController {
     @GetMapping
     public ResponseEntity<Page<ItemResponseDTO>> listarOuBuscarPorLocal(
             @RequestParam(value = "local", required = false) String local,
+            @RequestParam(value = "campus", required = false) Campus campus,
             Pageable pageable
     ) {
         if (local != null && !local.isBlank()) {
             return ResponseEntity.ok(itemService.buscarPorLocal(local, pageable));
+        }
+        if (campus != null) {
+            return ResponseEntity.ok(itemService.buscarPorCampus(campus, pageable));
         }
         return ResponseEntity.ok(itemService.listarItensRecentes(pageable));
     }

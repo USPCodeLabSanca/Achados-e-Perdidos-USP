@@ -10,13 +10,24 @@ import {
   Search,
   X,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import ItemCard from "@/components/shared/item-card"
 import type { Item, PageResponse } from "@/types/item"
+import { cn } from "@/lib/utils"
 import api from "@/lib/axios"
 
 type FiltroVitrine = "todos" | "encontrado" | "perdido"
+
+const CAMPI_FILTROS = [
+  { value: "piracicaba", label: "Piracicaba", icon: "/campi/piracicaba.svg" },
+  { value: "lorena", label: "Lorena", icon: "/campi/lorena.svg" },
+  { value: "bauru", label: "Bauru", icon: "/campi/bauru.svg" },
+  { value: "sp_butanta", label: "São Paulo", icon: "/campi/sao_paulo.svg" },
+  { value: "pirassununga", label: "Pirassununga", icon: "/campi/pirassununga.svg" },
+  { value: "sao_carlos", label: "São Carlos", icon: "/campi/sao_carlos.svg" },
+  { value: "ribeirao_preto", label: "Ribeirão Preto", icon: "/campi/ribeirao_preto.svg" },
+] as const
 
 function Star({ className }: { className: string }) {
   return (
@@ -185,6 +196,32 @@ export default function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Botões de filtro por campus */}
+      <section
+        aria-label="Filtrar por campus"
+        className="mx-auto flex flex-wrap justify-center w-full max-w-[1500px] gap-8"
+      >
+        {CAMPI_FILTROS.map((campus) => (
+          <Link
+            key={campus.value}
+            to={`/busca?campus=${campus.value}`}
+            className={cn(
+              buttonVariants({ variant: "default" }),
+              "w-42 flex h-auto flex-col items-center justify-center gap-2 rounded-2xl px-3 py-3.5 no-underline transition-all hover:-translate-y-0.5 hover:shadow-sm"
+            )}
+          >
+            <img
+              src={campus.icon}
+              alt=""
+              className="mt-0 h-11 w-auto object-contain rounded-none"
+            />
+            <span className="text-center text-xs font-medium">
+              {campus.label}
+            </span>
+          </Link>
+        ))}
       </section>
 
       {/* Painel unificado de busca e filtros */}

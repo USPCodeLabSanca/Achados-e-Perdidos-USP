@@ -1,5 +1,5 @@
 import { Navigate, Outlet, Route, Routes } from "react-router"
-import MainLayout from "./layouts/main-layout"
+import MainLayout from "@/components/layout/main-layout"
 import Home from "./pages/home"
 import Login from "./pages/login"
 import CreateItem from "./pages/create-item"

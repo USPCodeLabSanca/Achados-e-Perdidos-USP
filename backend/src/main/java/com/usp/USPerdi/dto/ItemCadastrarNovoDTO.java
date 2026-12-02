@@ -1,5 +1,6 @@
 package com.usp.USPerdi.dto;
 
+import com.usp.USPerdi.model.Campus;
 import com.usp.USPerdi.model.Item;
 import com.usp.USPerdi.model.StatusItem;
 import jakarta.validation.constraints.NotBlank;
@@ -25,8 +26,20 @@ public record ItemCadastrarNovoDTO(
         String tipo,
 
         @PastOrPresent(message = "A data da ocorrência não pode estar no futuro")
-        LocalDate dataOcorrencia
+        LocalDate dataOcorrencia,
+
+        Campus campus
 ) {
+
+        public ItemCadastrarNovoDTO(
+                String nome,
+                String local,
+                String descricao,
+                String tipo,
+                LocalDate dataOcorrencia
+        ) {
+                this(nome, local, descricao, tipo, dataOcorrencia, null);
+        }
 
         // Converte o DTO para um Item
         // Não atribui status, imagem e usuário
@@ -39,6 +52,7 @@ public record ItemCadastrarNovoDTO(
                 item.setLocal(local());
                 item.setTipo(tipo());
                 item.setDataOcorrencia(dataOcorrencia());
+                item.setCampus(campus());
 
                 return item;
         }

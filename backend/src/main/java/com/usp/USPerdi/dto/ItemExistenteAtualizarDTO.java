@@ -1,5 +1,6 @@
 package com.usp.USPerdi.dto;
 
+import com.usp.USPerdi.model.Campus;
 import com.usp.USPerdi.model.StatusItem;
 
 import java.time.LocalDate;
@@ -11,5 +12,17 @@ public record ItemExistenteAtualizarDTO(
         StatusItem status,
         String descricao,
         String tipo,
-        LocalDate dataOcorrencia
-) {}
+        LocalDate dataOcorrencia,
+        Campus campus
+) {
+        public ItemExistenteAtualizarDTO(
+                String nome,
+                String local,
+                StatusItem status,
+                String descricao,
+                String tipo,
+                LocalDate dataOcorrencia
+        ) {
+                this(nome, local, status, descricao, tipo, dataOcorrencia, null);
+        }
+}

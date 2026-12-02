@@ -6,9 +6,9 @@ import { Outlet } from "react-router"
 
 export default function MainLayout() {
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FFF0D8] dark:bg-background">
+    <div className="flex items-center min-h-dvh flex-col bg-background">
       <Header />
-      <main className="flex flex-1 flex-col px-4 py-6 sm:px-8 typeset">
+      <main className="flex flex-1 flex-col px-4 py-6 sm:px-8 typeset max-w-[2160px]">
         <Outlet />
       </main>
       <Footer />

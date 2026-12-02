@@ -24,6 +24,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { useAuth } from "@/contexts/auth-context"
+import { campi } from "@/lib/utils"
 import api from "@/lib/axios"
 import type { Item } from "@/types/item"
 
@@ -232,12 +233,15 @@ export default function ItemDetails() {
 
                             <div className="mb-5 space-y-3 text-sm text-muted-foreground">
                                 <div className="flex items-center gap-3">
-                                    <MapPin className="size-5 shrink-0 text-primary-foreground" />
-                                    <span>{item.local?.trim() || "Local não informado"}</span>
+                                    <MapPin className="size-5 shrink-0 text-card-foreground" />
+                                    <span>
+                                        {item.campus ? `${campi[item.campus] ?? item.campus} - ` : ""}
+                                        {item.local?.trim() || "Local não informado"}
+                                    </span>
                                 </div>
 
                                 <div className="flex items-center gap-3">
-                                    <CalendarDays className="size-5 shrink-0 text-primary-foreground" />
+                                    <CalendarDays className="size-5 shrink-0 text-card-foreground" />
                                     <span>{formatarData(item.dataOcorrencia)}</span>
                                 </div>
                             </div>
@@ -308,7 +312,7 @@ export default function ItemDetails() {
                             <div className="space-y-4 text-sm">
                                 <a
                                     href={`mailto:${item.criadorEmail}`}
-                                    className="flex items-center gap-3 break-all text-primary-foreground no-underline hover:underline"
+                                    className="flex items-center gap-3 break-all text-card-foreground no-underline hover:underline"
                                 >
                                     <Mail className="size-5 shrink-0" />
                                     {item.criadorEmail}
@@ -317,7 +321,7 @@ export default function ItemDetails() {
                                 {item.criadorTelefone && (
                                     <a
                                         href={`tel:${item.criadorTelefone}`}
-                                        className="flex items-center gap-3 text-primary-foreground no-underline hover:underline"
+                                        className="flex items-center gap-3 text-card-foreground no-underline hover:underline"
                                     >
                                         <Phone className="size-5 shrink-0" />
                                         {item.criadorTelefone}
